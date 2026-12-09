@@ -1,0 +1,16 @@
+{
+  "name": "@pharos-gasless/cli",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": {
+    "pharos-guard": "./dist/bin.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "cli": "node ./dist/bin.js"
+  },
+  "dependencies": {
+    "@pharos-gasless/guard": "1.0.0",
+    "viem": "^2.23.0"
+  }
+}

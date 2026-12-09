@@ -1,0 +1,22 @@
+{
+  "name": "pharos-gasless-guard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Preflight Guard, Diagnostic Wrapper, Fee-Attribution Receipt Parser & Sponsor Registry Monitor for Pharos 0x53 Sponsored Transactions (Track 2)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@pharos-gasless/guard && npm run build --workspace=@pharos-gasless/cli && npm run build --workspace=@pharos-gasless/dashboard",
+    "test": "npm test --workspace=@pharos-gasless/guard",
+    "doctor": "npm run cli --workspace=@pharos-gasless/cli -- doctor",
+    "verify:dry": "npm run cli --workspace=@pharos-gasless/cli -- verify --mode dry-run",
+    "verify:live": "npm run cli --workspace=@pharos-gasless/cli -- verify --mode live",
+    "dev": "npm run dev --workspace=@pharos-gasless/dashboard"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "typescript": "^5.7.3"
+  }
+}
