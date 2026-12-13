@@ -37,6 +37,14 @@ function hydrateSuiteReport(raw: typeof liveEvidenceJson): BoundarySuiteReport {
     },
     cases: raw.cases.map((c) => ({
       ...c,
+      outcome: ('outcome' in c && c.outcome ? c.outcome : 'INCLUDED') as BoundarySuiteReport['cases'][number]['outcome'],
+      policyPreview:
+        'policyPreview' in c && c.policyPreview
+          ? {
+              ...c.policyPreview,
+              payer: c.policyPreview.payer as `0x${string}`,
+            }
+          : undefined,
       category: c.category as BoundarySuiteReport['cases'][number]['category'],
       mode: c.mode as 'dry-run' | 'live',
       txHash: c.txHash as `0x${string}` | undefined,
@@ -45,8 +53,17 @@ function hydrateSuiteReport(raw: typeof liveEvidenceJson): BoundarySuiteReport {
     })),
     attributions: raw.attributions.map((a) => ({
       ...a,
+      outcome: ('outcome' in a && a.outcome ? a.outcome : 'INCLUDED') as BoundarySuiteReport['attributions'][number]['outcome'],
       txHash: a.txHash as `0x${string}`,
       blockNumber: BigInt(a.blockNumber),
+      preBlockNumber:
+        'preBlockNumber' in a && a.preBlockNumber
+          ? BigInt(a.preBlockNumber as string)
+          : BigInt(a.blockNumber) - 1n,
+      attributionProvenance:
+        'attributionProvenance' in a && a.attributionProvenance
+          ? String(a.attributionProvenance)
+          : a.sponsorDecisionSource,
       from: a.from as `0x${string}`,
       to: a.to as `0x${string}` | null,
       sponsor: a.sponsor as `0x${string}` | undefined,

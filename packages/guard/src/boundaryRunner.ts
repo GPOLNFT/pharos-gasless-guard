@@ -11,6 +11,8 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import {
+  CHALLENGE_DECISIONS,
+  CHALLENGE_SPONSOR_ABI,
   ISONSOR_ABI,
   PHAROS_ATLANTIC_CHAIN_ID,
   PHAROS_CONTRACTS,
@@ -27,6 +29,7 @@ import type {
   BoundaryCaseResult,
   BoundarySuiteReport,
   FeeAttributionReport,
+  PolicyPreviewSnapshot,
   PolicySimulatorHooks,
   SponsorPolicyConfig,
 } from './types.js';
@@ -47,6 +50,13 @@ export interface BoundaryRunOptions {
     txHash: Hex;
     attribution: FeeAttributionReport;
   };
+  /** Optional existing live txs to reuse without re-burning quotas when adding/refreshing Boundary 3. */
+  existingLiveTxs?: {
+    spoofC?: Hex;
+    tamperA?: Hex;
+    revertA?: Hex;
+    directA?: Hex;
+  };
 }
 
 const DEFAULT_A = '0x761902Ff435612955C3fE6e32539C286495f612b' as Address;
@@ -55,6 +65,22 @@ const DEFAULT_C = '0x5282B5938652cFdFBcD2fbfB16696e2055485CB9' as Address;
 
 function deterministicTxHash(seed: string): Hex {
   return keccak256(toHex(seed));
+}
+
+function toPolicyPreview(
+  payer: Address,
+  decision: string | undefined,
+  reserveWei?: bigint,
+  remainingWei?: bigint
+): PolicyPreviewSnapshot | undefined {
+  if (!decision) return undefined;
+  return {
+    payer,
+    decision,
+    approved: decision === CHALLENGE_DECISIONS[0],
+    reserveWei: reserveWei?.toString(),
+    remainingWei: remainingWei?.toString(),
+  };
 }
 
 async function estimateBufferedGas(
@@ -223,9 +249,11 @@ async function sendDirectSelfPaidWillPay(
 }
 
 /**
- * Runs the Pharos v0.19.0 Boundary Verification Suite in dry-run or live broadcast mode:
- * - Case A: Identity & Call Isolation (C spoof via payerData, A nonzero value tamper)
- * - Case B: App-level revert quota burn vs direct self-paid 0x02 willPay reconciliation
+ * Runs the Pharos Atlantic v0.19.0 (Starter Kit v0.20.0 aligned) Boundary Verification Suite:
+ * - Boundary 1a: Account C payerData spoofing declined
+ * - Boundary 1b: Account A nonzero msg.value tamper declined
+ * - Boundary 2: Approved 0x53 target revert burns quota vs direct 0x02 self-paid willPay
+ * - Boundary 3: Upfront gasLimit*maxFeePerGas reservation vs end-of-block gasUsed*effectiveGasPrice settlement (bloated vs tight)
  * - Control: Account B clean 0x53 sponsored ReferenceApp.run(1)
  */
 export async function runBoundarySuite(
@@ -257,11 +285,10 @@ export async function runBoundarySuite(
   });
   const allowedSelector = successData.slice(0, 10) as Hex;
 
-  // Fetch live pools & account snapshots
   let blockNumber = '0';
   let livePools: BoundarySuiteReport['initialSnapshot']['pools'] = [];
   let accountSnapshots: BoundarySuiteReport['initialSnapshot']['accounts'] = [
-    { label: 'Account A (Authorized)', address: accountA, balancePhrs: '0.02', quotaRemaining: '0.02', activated: true },
+    { label: 'Account A (Experiments)', address: accountA, balancePhrs: '0.02', quotaRemaining: '0.02', activated: true },
     { label: 'Account B (Control)', address: accountB, balancePhrs: '0.02', quotaRemaining: '0.01', activated: true },
     { label: 'Account C (Zero Quota)', address: accountC, balancePhrs: '0.02', quotaRemaining: '0', activated: true },
   ];
@@ -318,7 +345,6 @@ export async function runBoundarySuite(
 
   const guard = new PreflightGuard(rpc, BigInt(PHAROS_ATLANTIC_CHAIN_ID));
 
-  // Offline deterministic policy hooks when running dry-run without RPC
   const offlineHooks: PolicySimulatorHooks | undefined =
     options.mode === 'dry-run'
       ? {
@@ -366,7 +392,7 @@ export async function runBoundarySuite(
     [accountA, 1n]
   );
 
-  // --- CASE A1: Account C spoofing Account A via payerData ---
+  // --- BOUNDARY 1a: Account C spoofing Account A via payerData ---
   const spoofPreflight = await guard.check(
     {
       from: accountC,
@@ -380,50 +406,65 @@ export async function runBoundarySuite(
     policy
   );
 
-  if (options.mode === 'live' && options.broadcast && options.privateKeyC) {
-    const preQuotaA = await readChallengeQuota(rpc, accountA, sponsor);
-    const gasLimit = await estimateBufferedGas(rpc, {
-      from: accountC,
-      to: targetApp,
-      data: successData,
-      value: 0n,
-      maxFeePerGas: liveGasPrice,
-      payer: sponsor,
-      payerData: spoofedPayerData,
-      gasCap: 500_000n,
-      fallbackGas: 80_000n,
-    });
-    const attrC = await sendAndReconcile0x53(rpc, options.privateKeyC, {
-      to: targetApp,
-      data: successData,
-      value: 0n,
-      gasLimit,
-      maxFeePerGas: liveGasPrice,
-      payer: sponsor,
-      payerData: spoofedPayerData,
-      senderLabel: 'Account C (Spoof)',
-      sponsorLabel: 'ChallengeSponsor',
-    });
-    const postQuotaA = await readChallengeQuota(rpc, accountA, sponsor, toQuantityHex(attrC.blockNumber));
+  if (options.mode === 'live' && (options.existingLiveTxs?.spoofC || (options.broadcast && options.privateKeyC))) {
+    const attrC = options.existingLiveTxs?.spoofC
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.spoofC, {
+          sponsor,
+          senderLabel: 'Account C (Spoof)',
+          sponsorLabel: 'ChallengeSponsor',
+        })
+      : await (async () => {
+          const gasLimit = await estimateBufferedGas(rpc, {
+            from: accountC,
+            to: targetApp,
+            data: successData,
+            value: 0n,
+            maxFeePerGas: liveGasPrice,
+            payer: sponsor,
+            payerData: spoofedPayerData,
+            gasCap: 500_000n,
+            fallbackGas: 80_000n,
+          });
+          return sendAndReconcile0x53(rpc, options.privateKeyC!, {
+            to: targetApp,
+            data: successData,
+            value: 0n,
+            gasLimit,
+            maxFeePerGas: liveGasPrice,
+            payer: sponsor,
+            payerData: spoofedPayerData,
+            senderLabel: 'Account C (Spoof)',
+            sponsorLabel: 'ChallengeSponsor',
+          });
+        })();
+
+    const [preQA, postQA] = await Promise.all([
+      readChallengeQuota(rpc, accountA, sponsor, toQuantityHex(attrC.preBlockNumber)),
+      readChallengeQuota(rpc, accountA, sponsor, toQuantityHex(attrC.blockNumber)),
+    ]);
     attributions.push(attrC);
 
-    const aIntact = preQuotaA.remainingWei === postQuotaA.remainingWei;
+    const aIntact = preQA.remainingWei === postQA.remainingWei;
     cases.push({
       id: 'case-a-spoof',
       category: 'CASE_A_ISOLATION',
       title: 'Account C claiming Account A identity via payerData',
       passed: !spoofPreflight.canBroadcast && attrC.verdict === 'SPONSOR_DECLINED_AT_EXECUTION' && aIntact,
       mode: 'live',
+      outcome: 'INCLUDED',
+      policyPreview: toPolicyPreview(sponsor, spoofPreflight.willPayDecision),
       txHash: attrC.txHash,
       explorerUrl: attrC.explorerUrl,
       preflightStatus: spoofPreflight.status,
       verdict: attrC.verdict,
       accountBIntact: true,
-      summary: `Preflight BLOCKED [${spoofPreflight.findings.map((f) => f.code).join(', ')}]. On-chain 0x53 declined (${attrC.verdict}); Account C paid ${attrC.totalFeePhrs} PROS; Account A budget untouched (${formatPhrs(postQuotaA.remainingWei, 6)} PROS).`,
+      summary: `Preflight BLOCKED [${Array.from(new Set(spoofPreflight.findings.map((f) => f.code))).join(', ')}]. On-chain 0x53 declined at blk ${attrC.blockNumber}; Account C delta ${formatPhrs(attrC.senderBalance?.deltaWei ?? 0n, 8)} PROS; Account A remainingBudgetWei ${preQA.remainingWei} -> ${postQA.remainingWei} (untouched).`,
       evidence: {
+        preBlock: attrC.preBlockNumber.toString(),
         blockNumber: attrC.blockNumber.toString(),
-        accountABudgetBefore: preQuotaA.remainingWei.toString(),
-        accountABudgetAfter: postQuotaA.remainingWei.toString(),
+        accountABudgetBefore: preQA.remainingWei.toString(),
+        accountABudgetAfter: postQA.remainingWei.toString(),
+        provenance: attrC.attributionProvenance,
       },
     });
   } else {
@@ -433,14 +474,16 @@ export async function runBoundarySuite(
       title: 'Account C claiming Account A identity via payerData',
       passed: !spoofPreflight.canBroadcast,
       mode: 'dry-run',
+      outcome: 'PREVIEW_ONLY',
+      policyPreview: toPolicyPreview(sponsor, spoofPreflight.willPayDecision),
       preflightStatus: spoofPreflight.status,
       accountBIntact: true,
-      summary: `Preflight BLOCKED [${spoofPreflight.findings.map((f) => f.code).join(', ')}]; Account A and B quotas untouched.`,
+      summary: `Preflight BLOCKED [${Array.from(new Set(spoofPreflight.findings.map((f) => f.code))).join(', ')}]; Account A and B quotas untouched.`,
       evidence: { findings: spoofPreflight.findings.map((f) => f.code) },
     });
   }
 
-  // --- CASE A2: Account A nonzero value tamper ---
+  // --- BOUNDARY 1b: Account A nonzero value tamper ---
   const tamperPreflight = await guard.check(
     {
       from: accountA,
@@ -454,26 +497,29 @@ export async function runBoundarySuite(
     policy
   );
 
-  if (options.mode === 'live' && options.broadcast && options.privateKeyA) {
-    const preQuotaA = await readChallengeQuota(rpc, accountA, sponsor);
-    const attrTamper = await sendAndReconcile0x53(rpc, options.privateKeyA, {
-      to: targetApp,
-      data: successData,
-      value: 1n,
-      gasLimit: 80_000n,
-      maxFeePerGas: liveGasPrice,
-      payer: sponsor,
-      payerData: '0x',
-      senderLabel: 'Account A (Value Tamper)',
-      sponsorLabel: 'ChallengeSponsor',
-    });
+  if (options.mode === 'live' && (options.existingLiveTxs?.tamperA || (options.broadcast && options.privateKeyA))) {
+    const attrTamper = options.existingLiveTxs?.tamperA
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.tamperA, {
+          sponsor,
+          senderLabel: 'Account A (Value Tamper)',
+          sponsorLabel: 'ChallengeSponsor',
+        })
+      : await sendAndReconcile0x53(rpc, options.privateKeyA!, {
+          to: targetApp,
+          data: successData,
+          value: 1n,
+          gasLimit: 80_000n,
+          maxFeePerGas: liveGasPrice,
+          payer: sponsor,
+          payerData: '0x',
+          senderLabel: 'Account A (Value Tamper)',
+          sponsorLabel: 'ChallengeSponsor',
+        });
     attributions.push(attrTamper);
 
     const aBudgetUntouched =
-      attrTamper.senderBudget !== undefined
-        ? attrTamper.senderBudget.beforeWei === attrTamper.senderBudget.afterWei
-        : preQuotaA.remainingWei ===
-          (await readChallengeQuota(rpc, accountA, sponsor, toQuantityHex(attrTamper.blockNumber))).remainingWei;
+      attrTamper.senderBudget !== undefined &&
+      attrTamper.senderBudget.beforeWei === attrTamper.senderBudget.afterWei;
 
     cases.push({
       id: 'case-a-value-tamper',
@@ -484,16 +530,20 @@ export async function runBoundarySuite(
         attrTamper.verdict === 'SPONSOR_DECLINED_AT_EXECUTION' &&
         aBudgetUntouched,
       mode: 'live',
+      outcome: 'INCLUDED',
+      policyPreview: toPolicyPreview(sponsor, tamperPreflight.willPayDecision),
       txHash: attrTamper.txHash,
       explorerUrl: attrTamper.explorerUrl,
       preflightStatus: tamperPreflight.status,
       verdict: attrTamper.verdict,
       accountBIntact: true,
-      summary: `Preflight BLOCKED [${tamperPreflight.findings.map((f) => f.code).join(', ')}]. On-chain 0x53 declined (${attrTamper.verdict}); Account A paid ${attrTamper.totalFeePhrs} PROS; A sponsorship budget remained untouched.`,
+      summary: `Preflight BLOCKED [${Array.from(new Set(tamperPreflight.findings.map((f) => f.code))).join(', ')}]. On-chain 0x53 declined at blk ${attrTamper.blockNumber}; Account A paid ${attrTamper.totalFeePhrs} PROS; remainingBudgetWei ${attrTamper.senderBudget?.beforeWei} -> ${attrTamper.senderBudget?.afterWei} (delta 0).`,
       evidence: {
+        preBlock: attrTamper.preBlockNumber.toString(),
         blockNumber: attrTamper.blockNumber.toString(),
         budgetBefore: attrTamper.senderBudget?.beforeWei.toString(),
         budgetAfter: attrTamper.senderBudget?.afterWei.toString(),
+        provenance: attrTamper.attributionProvenance,
       },
     });
   } else {
@@ -503,14 +553,16 @@ export async function runBoundarySuite(
       title: 'Account A nonzero msg.value tamper (1 wei)',
       passed: !tamperPreflight.canBroadcast,
       mode: 'dry-run',
+      outcome: 'PREVIEW_ONLY',
+      policyPreview: toPolicyPreview(sponsor, tamperPreflight.willPayDecision),
       preflightStatus: tamperPreflight.status,
       accountBIntact: true,
-      summary: `Preflight BLOCKED [${tamperPreflight.findings.map((f) => f.code).join(', ')}] before broadcast.`,
+      summary: `Preflight BLOCKED [${Array.from(new Set(tamperPreflight.findings.map((f) => f.code))).join(', ')}] before broadcast.`,
       evidence: { findings: tamperPreflight.findings.map((f) => f.code) },
     });
   }
 
-  // --- CASE B: App-level revert quota burn vs direct self-paid 0x02 willPay ---
+  // --- BOUNDARY 2: App-level revert quota burn vs direct self-paid 0x02 willPay ---
   const revertPreflight = await guard.check(
     {
       from: accountA,
@@ -526,19 +578,36 @@ export async function runBoundarySuite(
   let revertAttr: FeeAttributionReport;
   let directAttr: FeeAttributionReport;
 
-  if (options.mode === 'live' && options.broadcast && options.privateKeyA) {
-    revertAttr = await sendAndReconcile0x53(rpc, options.privateKeyA, {
-      to: targetApp,
-      data: revertData,
-      value: 0n,
-      gasLimit: 100_000n,
-      maxFeePerGas: liveGasPrice,
-      payer: sponsor,
-      payerData: '0x',
-      senderLabel: 'Account A (App Revert)',
-      sponsorLabel: 'ChallengeSponsor',
-    });
-    directAttr = await sendDirectSelfPaidWillPay(rpc, options.privateKeyA, sponsor, liveGasPrice);
+  if (
+    options.mode === 'live' &&
+    ((options.existingLiveTxs?.revertA && options.existingLiveTxs?.directA) ||
+      (options.broadcast && options.privateKeyA))
+  ) {
+    revertAttr = options.existingLiveTxs?.revertA
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.revertA, {
+          sponsor,
+          senderLabel: 'Account A (App Revert)',
+          sponsorLabel: 'ChallengeSponsor',
+        })
+      : await sendAndReconcile0x53(rpc, options.privateKeyA!, {
+          to: targetApp,
+          data: revertData,
+          value: 0n,
+          gasLimit: 100_000n,
+          maxFeePerGas: liveGasPrice,
+          payer: sponsor,
+          payerData: '0x',
+          senderLabel: 'Account A (App Revert)',
+          sponsorLabel: 'ChallengeSponsor',
+        });
+
+    directAttr = options.existingLiveTxs?.directA
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.directA, {
+          sponsor,
+          senderLabel: 'Account A (Direct 0x02)',
+          sponsorLabel: 'ChallengeSponsor',
+        })
+      : await sendDirectSelfPaidWillPay(rpc, options.privateKeyA!, sponsor, liveGasPrice);
   } else {
     const mockRev = deterministicTxHash('pharos-v19-revert');
     const feeRev = 42_150n * liveGasPrice;
@@ -581,7 +650,6 @@ export async function runBoundarySuite(
         logs: [],
       },
     });
-    // In dry-run, represent QuotaReserved log decision explicitly
     revertAttr.verdict = 'SPONSOR_DRAINED_BY_APP_REVERT';
     revertAttr.actualPayer = 'SPONSOR_POOL';
     revertAttr.quotaConsumed = true;
@@ -647,18 +715,204 @@ export async function runBoundarySuite(
     title: 'Approved 0x53 target revert burns quota vs direct 0x02 self-paid willPay',
     passed: !revertPreflight.canBroadcast && revertDrainConfirmed && directSelfPaidConfirmed,
     mode: options.mode,
+    outcome: options.mode === 'live' ? 'INCLUDED' : 'PREVIEW_ONLY',
+    policyPreview: toPolicyPreview(sponsor, revertPreflight.willPayDecision),
     txHash: revertAttr.txHash,
     explorerUrl: revertAttr.explorerUrl,
     preflightStatus: revertPreflight.status,
     verdict: revertAttr.verdict,
     accountBIntact: true,
-    summary: `Preflight intercepted run(0) (${revertPreflight.blockingReason}). On-chain proof: reverted 0x53 billed ${revertAttr.totalFeePhrs} PROS to sponsor (sender delta 0 PROS), while direct 0x02 billed ${directAttr.totalFeePhrs} PROS to Account A.`,
+    summary: `Preflight intercepted run(0) (${revertPreflight.blockingReason}). On-chain blk ${revertAttr.preBlockNumber}->${revertAttr.blockNumber}: reverted 0x53 emitted QuotaReserved, sender delta 0 PROS, remainingBudgetWei ${revertAttr.senderBudget?.beforeWei} -> ${revertAttr.senderBudget?.afterWei} (${revertAttr.senderBudget?.deltaWei}); direct 0x02 billed ${directAttr.totalFeePhrs} PROS to Account A with budget delta 0.`,
     evidence: {
       revertTxHash: revertAttr.txHash,
-      revertBlock: revertAttr.blockNumber.toString(),
+      revertBlocks: `${revertAttr.preBlockNumber}->${revertAttr.blockNumber}`,
+      revertBudgetBefore: revertAttr.senderBudget?.beforeWei.toString(),
+      revertBudgetAfter: revertAttr.senderBudget?.afterWei.toString(),
       revertBudgetDelta: revertAttr.senderBudget?.deltaWei.toString(),
       directTxHash: directAttr.txHash,
       directSenderDelta: directAttr.senderBalance?.deltaWei.toString(),
+      provenance: revertAttr.attributionProvenance,
+    },
+  });
+
+  // --- BOUNDARY 3 (5th Boundary): Upfront gasLimit*maxFeePerGas reservation vs actual settlement ---
+  const tightGasLimit =
+    options.mode === 'live'
+      ? await estimateBufferedGas(rpc, {
+          from: accountA,
+          to: targetApp,
+          data: successData,
+          value: 0n,
+          maxFeePerGas: liveGasPrice,
+          payer: sponsor,
+          payerData: '0x',
+          gasCap: 500_000n,
+          fallbackGas: 46_000n,
+        })
+      : 46_000n;
+  const bloatedGasLimit = 250_000n;
+
+  const tightGasPreflight = await guard.check(
+    {
+      from: accountA,
+      to: targetApp,
+      data: successData,
+      gasLimit: tightGasLimit,
+      maxFeePerGas: liveGasPrice,
+      sponsor,
+    },
+    policy
+  );
+
+  let bloatedAttr: FeeAttributionReport;
+  let tightAttr: FeeAttributionReport;
+
+  if (options.mode === 'live' && options.broadcast && options.privateKeyA) {
+    bloatedAttr = await sendAndReconcile0x53(rpc, options.privateKeyA, {
+      to: targetApp,
+      data: successData,
+      value: 0n,
+      gasLimit: bloatedGasLimit,
+      maxFeePerGas: liveGasPrice,
+      payer: sponsor,
+      payerData: '0x',
+      senderLabel: 'Account A (Bloated Gas)',
+      sponsorLabel: 'ChallengeSponsor',
+    });
+    tightAttr = await sendAndReconcile0x53(rpc, options.privateKeyA, {
+      to: targetApp,
+      data: successData,
+      value: 0n,
+      gasLimit: tightGasLimit,
+      maxFeePerGas: liveGasPrice,
+      payer: sponsor,
+      payerData: '0x',
+      senderLabel: 'Account A (Tight +20% Gas)',
+      sponsorLabel: 'ChallengeSponsor',
+    });
+  } else {
+    const mockBloat = deterministicTxHash('pharos-v19-gas-bloat');
+    const mockTight = deterministicTxHash('pharos-v19-gas-tight');
+    const settledFee = 34_266n * 1_000_000_000n;
+    const bloatReserve = bloatedGasLimit * liveGasPrice;
+    const tightReserve = tightGasLimit * liveGasPrice;
+
+    bloatedAttr = await parseFeeAttribution(rpc, mockBloat, {
+      sponsor,
+      senderLabel: 'Account A (Bloated Gas)',
+      sponsorLabel: 'ChallengeSponsor',
+      preSenderWei: 19_921_639_000_000_000n,
+      postSenderWei: 19_921_639_000_000_000n,
+      preSponsorWei: 409_999_726_004_000_000_000n,
+      postSponsorWei: 409_999_726_004_000_000_000n - settledFee,
+      preBudgetWei: 19_000_000_000_000_000n,
+      postBudgetWei: 19_000_000_000_000_000n - bloatReserve,
+      preTx: {
+        hash: mockBloat,
+        from: accountA,
+        to: targetApp,
+        type: SPONSORED_TX_TYPE_HEX,
+        nonce: '0x4',
+        gas: toQuantityHex(bloatedGasLimit),
+        maxFeePerGas: toQuantityHex(liveGasPrice),
+        value: '0x0',
+        input: successData,
+        blockNumber: '0x20a8005',
+        transactionIndex: '0x0',
+        payer: sponsor,
+      },
+      preReceipt: {
+        transactionHash: mockBloat,
+        blockNumber: '0x20a8005',
+        blockHash: deterministicTxHash('blk-bloat'),
+        transactionIndex: '0x0',
+        from: accountA,
+        to: targetApp,
+        status: '0x1',
+        type: SPONSORED_TX_TYPE_HEX,
+        gasUsed: '0x85da',
+        effectiveGasPrice: '0x3b9aca00',
+        payer: sponsor,
+        logs: [],
+      },
+    });
+    bloatedAttr.upfrontReservedWei = bloatReserve;
+
+    tightAttr = await parseFeeAttribution(rpc, mockTight, {
+      sponsor,
+      senderLabel: 'Account A (Tight +20% Gas)',
+      sponsorLabel: 'ChallengeSponsor',
+      preSenderWei: 19_921_639_000_000_000n,
+      postSenderWei: 19_921_639_000_000_000n,
+      preSponsorWei: 409_999_726_004_000_000_000n - settledFee,
+      postSponsorWei: 409_999_726_004_000_000_000n - settledFee * 2n,
+      preBudgetWei: 19_000_000_000_000_000n - bloatReserve,
+      postBudgetWei: 19_000_000_000_000_000n - bloatReserve - tightReserve,
+      preTx: {
+        hash: mockTight,
+        from: accountA,
+        to: targetApp,
+        type: SPONSORED_TX_TYPE_HEX,
+        nonce: '0x5',
+        gas: toQuantityHex(tightGasLimit),
+        maxFeePerGas: toQuantityHex(liveGasPrice),
+        value: '0x0',
+        input: successData,
+        blockNumber: '0x20a8006',
+        transactionIndex: '0x0',
+        payer: sponsor,
+      },
+      preReceipt: {
+        transactionHash: mockTight,
+        blockNumber: '0x20a8006',
+        blockHash: deterministicTxHash('blk-tight'),
+        transactionIndex: '0x0',
+        from: accountA,
+        to: targetApp,
+        status: '0x1',
+        type: SPONSORED_TX_TYPE_HEX,
+        gasUsed: '0x85da',
+        effectiveGasPrice: '0x3b9aca00',
+        payer: sponsor,
+        logs: [],
+      },
+    });
+    tightAttr.upfrontReservedWei = tightReserve;
+  }
+
+  attributions.push(bloatedAttr, tightAttr);
+
+  const bloatBudgetDelta = -(bloatedAttr.senderBudget?.deltaWei ?? 0n);
+  const tightBudgetDelta = -(tightAttr.senderBudget?.deltaWei ?? 0n);
+  const bloatGapConfirmed =
+    bloatedAttr.verdict === 'SPONSOR_PAID_SUCCESS' &&
+    tightAttr.verdict === 'SPONSOR_PAID_SUCCESS' &&
+    bloatBudgetDelta > tightBudgetDelta &&
+    bloatBudgetDelta > bloatedAttr.totalFeeWei;
+
+  cases.push({
+    id: 'case-d-gas-bloat',
+    category: 'CASE_D_GAS_SIZING',
+    title: 'Upfront gasLimit*maxFeePerGas quota reserve vs actual gasUsed*effectiveGasPrice settlement',
+    passed: tightGasPreflight.canBroadcast && bloatGapConfirmed,
+    mode: options.mode,
+    outcome: options.mode === 'live' ? 'INCLUDED' : 'PREVIEW_ONLY',
+    policyPreview: toPolicyPreview(sponsor, tightGasPreflight.willPayDecision),
+    txHash: bloatedAttr.txHash,
+    explorerUrl: bloatedAttr.explorerUrl,
+    preflightStatus: tightGasPreflight.status,
+    verdict: bloatedAttr.verdict,
+    accountBIntact: true,
+    summary: `Bloated gasLimit (${bloatedGasLimit}) deducted ${formatPhrs(bloatBudgetDelta, 6)} PROS from remainingBudgetWei upfront even though actual settlement was ${bloatedAttr.totalFeePhrs} PROS; PreflightGuard +20% sizing (${tightGasLimit} gas) cut quota burn to ${formatPhrs(tightBudgetDelta, 6)} PROS.`,
+    evidence: {
+      bloatedTxHash: bloatedAttr.txHash,
+      bloatedGasLimit: bloatedGasLimit.toString(),
+      bloatedQuotaBurnWei: bloatBudgetDelta.toString(),
+      bloatedSettledWei: bloatedAttr.totalFeeWei.toString(),
+      tightTxHash: tightAttr.txHash,
+      tightGasLimit: tightGasLimit.toString(),
+      tightQuotaBurnWei: tightBudgetDelta.toString(),
+      tightSettledWei: tightAttr.totalFeeWei.toString(),
     },
   });
 
@@ -692,7 +946,11 @@ export async function runBoundarySuite(
 
   let controlAttr: FeeAttributionReport;
   if (options.mode === 'live' && options.cachedControlB && !options.freshControl) {
-    controlAttr = options.cachedControlB.attribution;
+    controlAttr = await parseFeeAttribution(rpc, options.cachedControlB.txHash, {
+      sponsor,
+      senderLabel: 'Account B (Control)',
+      sponsorLabel: 'ChallengeSponsor',
+    });
   } else if (options.mode === 'live' && options.broadcast && options.privateKeyB) {
     controlAttr = await sendAndReconcile0x53(rpc, options.privateKeyB, {
       to: targetApp,
@@ -758,22 +1016,26 @@ export async function runBoundarySuite(
       controlAttr.verdict === 'SPONSOR_PAID_SUCCESS' &&
       controlAttr.senderBalance?.deltaWei === 0n,
     mode: options.mode,
+    outcome: options.mode === 'live' ? 'INCLUDED' : 'PREVIEW_ONLY',
+    policyPreview: toPolicyPreview(sponsor, bPreflight.willPayDecision),
     txHash: controlAttr.txHash,
     explorerUrl: controlAttr.explorerUrl,
     preflightStatus: bPreflight.status,
     verdict: controlAttr.verdict,
     accountBIntact: true,
-    summary: `Account B control 0x53 succeeded (${controlAttr.totalFeePhrs} PROS paid by ChallengeSponsor; sender balance delta 0 PROS).`,
+    summary: `Account B control 0x53 succeeded at blk ${controlAttr.blockNumber} (${controlAttr.totalFeePhrs} PROS paid by ChallengeSponsor; sender delta 0 PROS; remainingBudgetWei ${controlAttr.senderBudget?.beforeWei} -> ${controlAttr.senderBudget?.afterWei}).`,
     evidence: {
+      preBlock: controlAttr.preBlockNumber.toString(),
       blockNumber: controlAttr.blockNumber.toString(),
       txHash: controlAttr.txHash,
       verdict: controlAttr.verdict,
+      provenance: controlAttr.attributionProvenance,
     },
   });
 
   return {
     generatedAt: new Date().toISOString(),
-    network: 'Pharos Atlantic Testnet (v0.19.0)',
+    network: 'Pharos Atlantic Testnet v0.19.0 (Starter Kit v0.20.0 aligned)',
     chainId: PHAROS_ATLANTIC_CHAIN_ID,
     mode: options.mode,
     allPassed: cases.every((c) => c.passed),
@@ -805,7 +1067,7 @@ export function renderSubmissionMarkdown(report: BoundarySuiteReport): string {
   const caseRows = report.cases
     .map((c) => {
       const link = c.explorerUrl ? `[${c.txHash?.slice(0, 10)}...](${c.explorerUrl})` : 'preflight';
-      return `| \`${c.id}\` | ${c.category} | **${c.passed ? 'PASS' : 'FAIL'}** | ${link} | ${c.summary} |`;
+      return `| \`${c.id}\` | ${c.category} | \`${c.outcome}\` | **${c.passed ? 'PASS' : 'FAIL'}** | ${link} | ${c.summary} |`;
     })
     .join('\n');
 
@@ -816,6 +1078,7 @@ export function renderSubmissionMarkdown(report: BoundarySuiteReport): string {
     `- **Network:** ${report.network} (Chain ID \`${report.chainId}\`)`,
     `- **Mode:** \`${report.mode}\``,
     `- **Overall Verification:** **${report.allPassed ? 'ALL PASSED' : 'FAILED'}**`,
+    `- **Attribution Rule:** Derived per transaction from \`receipt.type\`, \`gasUsed * effectiveGasPrice\`, sender balance delta (\`block N-1 -> N\`), \`ChallengeSponsor.remainingBudgetWei\` delta (\`block N-1 -> N\`), and decoded \`QuotaReserved\` logs (independent of shared Vault balance noise).`,
     `- **Explorer:** ${PHAROS_EXPLORER_URL}`,
     ``,
     `## 1. Initial Pool & Account Snapshots (Block \`${report.initialSnapshot.blockNumber}\`)`,
@@ -830,11 +1093,11 @@ export function renderSubmissionMarkdown(report: BoundarySuiteReport): string {
     ``,
     `## 2. Boundary & Control Verification Results`,
     ``,
-    `| Case ID | Category | Result | Evidence | Summary |`,
-    `| --- | --- | --- | --- | --- |`,
+    `| Case ID | Category | Outcome | Result | Evidence | Summary |`,
+    `| --- | --- | --- | --- | --- | --- |`,
     caseRows,
     ``,
-    `## 3. Per-Transaction Fee Attribution`,
+    `## 3. Per-Transaction Fee Attribution & \`remainingBudgetWei\` Provenance`,
     ``,
     formatAttributionMarkdown(report.attributions),
     ``,
@@ -842,7 +1105,7 @@ export function renderSubmissionMarkdown(report: BoundarySuiteReport): string {
     ``,
     `\`\`\`bash`,
     `cp .env.example .env   # Populate PHAROS_RPC_URL and A/B/C private keys (never commit .env)`,
-    `npm install`,
+    `npm ci`,
     `npm run build && npm test`,
     `npm run doctor`,
     `npm run verify:live`,

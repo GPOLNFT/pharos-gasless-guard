@@ -7,6 +7,7 @@ import {
   TOPIC_QUOTA_SPONSORED,
   TOPIC_TARGETED_SPONSORED,
 } from './constants.js';
+import { readChallengeQuota } from './poolMonitor.js';
 import {
   PharosRpcClient,
   explorerTxUrl,
@@ -157,7 +158,8 @@ export async function parseFeeAttribution(
   }
 
   const blockNumber = parseHexBigInt(receipt.blockNumber);
-  const prevBlockTag = blockNumber > 0n ? toQuantityHex(blockNumber - 1n) : 'earliest';
+  const preBlockNumber = blockNumber > 0n ? blockNumber - 1n : 0n;
+  const prevBlockTag = blockNumber > 0n ? toQuantityHex(preBlockNumber) : 'earliest';
   const currBlockTag = receipt.blockNumber;
 
   const gasLimit = tx.gas ? parseHexBigInt(tx.gas) : undefined;
@@ -215,16 +217,32 @@ export async function parseFeeAttribution(
     }
   }
 
-  const senderBudget: BalanceSnapshot | undefined =
-    options.preBudgetWei !== undefined && options.postBudgetWei !== undefined
-      ? {
-          address: receipt.from,
-          label: 'ChallengeSponsor Budget',
-          beforeWei: options.preBudgetWei,
-          afterWei: options.postBudgetWei,
-          deltaWei: options.postBudgetWei - options.preBudgetWei,
-        }
-      : undefined;
+  let senderBudget: BalanceSnapshot | undefined;
+  if (options.preBudgetWei !== undefined && options.postBudgetWei !== undefined) {
+    senderBudget = {
+      address: receipt.from,
+      label: 'ChallengeSponsor.remainingBudgetWei',
+      beforeWei: options.preBudgetWei,
+      afterWei: options.postBudgetWei,
+      deltaWei: options.postBudgetWei - options.preBudgetWei,
+    };
+  } else if (sponsor && sponsor.toLowerCase() === PHAROS_CONTRACTS.challengeSponsor.toLowerCase()) {
+    try {
+      const [preQ, postQ] = await Promise.all([
+        readChallengeQuota(rpc, receipt.from, sponsor, prevBlockTag),
+        readChallengeQuota(rpc, receipt.from, sponsor, currBlockTag),
+      ]);
+      senderBudget = {
+        address: receipt.from,
+        label: 'ChallengeSponsor.remainingBudgetWei',
+        beforeWei: preQ.remainingWei,
+        afterWei: postQ.remainingWei,
+        deltaWei: postQ.remainingWei - preQ.remainingWei,
+      };
+    } catch {
+      // Optional if historical state unavailable
+    }
+  }
 
   const sponsorLogs = decodeSponsorLogs(
     (receipt.logs ?? []).filter(
@@ -264,11 +282,29 @@ export async function parseFeeAttribution(
 
   const reservedLog = sponsorLogs.find((l) => l.reservedWei !== undefined);
 
+  const provenanceParts = [
+    `receipt.type=${receipt.type}`,
+    `gasUsed(${gasUsed})*effPrice(${effectiveGasPriceWei})`,
+    `senderDelta(${formatPhrs(senderBalance.deltaWei, 8)})@blk(${preBlockNumber}->${blockNumber})`,
+  ];
+  if (reservedLog) {
+    provenanceParts.push(`QuotaReserved(reserved=${reservedLog.reservedWei})`);
+  } else {
+    provenanceParts.push('no_QuotaReserved_log');
+  }
+  if (senderBudget) {
+    provenanceParts.push(
+      `remainingBudgetWei(${senderBudget.beforeWei}->${senderBudget.afterWei})`
+    );
+  }
+
   return {
     txHash,
     explorerUrl: explorerTxUrl(txHash, options.explorerBaseUrl),
+    outcome: 'INCLUDED',
     txType: receipt.type,
     blockNumber,
+    preBlockNumber,
     transactionIndex: Number(parseHexBigInt(receipt.transactionIndex)),
     from: receipt.from,
     to: receipt.to,
@@ -276,6 +312,7 @@ export async function parseFeeAttribution(
     executionStatus: executionSuccess ? 'SUCCESS' : 'REVERTED',
     sponsorApproved,
     sponsorDecisionSource,
+    attributionProvenance: provenanceParts.join(' + '),
     gasLimit,
     gasUsed,
     effectiveGasPriceWei,
@@ -295,14 +332,17 @@ export async function parseFeeAttribution(
 
 export function formatAttributionMarkdown(reports: FeeAttributionReport[]): string {
   const header = [
-    '| Tx Hash | Type | Status | Actual Payer | Verdict | Fee (PROS) | Sender Delta (PROS) |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| Tx Hash | Blocks (`N-1 -> N`) | Type / Status | Actual Payer (`Verdict`) | Settled Fee (PROS) | Sender Delta (PROS) | `remainingBudgetWei` (`Before -> After`, `Delta`) | Attribution Provenance |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
 
   const rows = reports.map((r) => {
-    const shortHash = `[${r.txHash.slice(0, 12)}...](${r.explorerUrl})`;
+    const shortHash = `[${r.txHash.slice(0, 10)}...](${r.explorerUrl})`;
     const senderDelta = r.senderBalance ? formatPhrs(r.senderBalance.deltaWei, 8) : 'n/a';
-    return `| ${shortHash} | \`${r.txType}\` | ${r.executionStatus} | **${r.actualPayer}** | \`${r.verdict}\` | ${r.totalFeePhrs} | ${senderDelta} |`;
+    const budgetStr = r.senderBudget
+      ? `\`${r.senderBudget.beforeWei}\` -> \`${r.senderBudget.afterWei}\` (\`${r.senderBudget.deltaWei}\`)`
+      : 'n/a';
+    return `| ${shortHash} | \`${r.preBlockNumber} -> ${r.blockNumber}\` | \`${r.txType}\` / ${r.executionStatus} | **${r.actualPayer}** (\`${r.verdict}\`) | ${r.totalFeePhrs} | ${senderDelta} | ${budgetStr} | ${r.attributionProvenance} |`;
   });
 
   return [...header, ...rows].join('\n');

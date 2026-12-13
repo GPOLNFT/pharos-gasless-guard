@@ -156,11 +156,27 @@ export interface BalanceSnapshot {
   deltaWei: bigint;
 }
 
+export type StepOutcome =
+  | 'INCLUDED'
+  | 'REJECTED_BEFORE_INCLUSION'
+  | 'INCONCLUSIVE_TIMEOUT'
+  | 'PREVIEW_ONLY';
+
+export interface PolicyPreviewSnapshot {
+  payer: Address;
+  decision: string;
+  approved: boolean;
+  reserveWei?: string;
+  remainingWei?: string;
+}
+
 export interface FeeAttributionReport {
   txHash: Hex;
   explorerUrl: string;
+  outcome: StepOutcome;
   txType: string;
   blockNumber: bigint;
+  preBlockNumber: bigint;
   transactionIndex: number;
   from: Address;
   to: Address | null;
@@ -168,6 +184,7 @@ export interface FeeAttributionReport {
   executionStatus: 'SUCCESS' | 'REVERTED';
   sponsorApproved: boolean | null;
   sponsorDecisionSource: string;
+  attributionProvenance: string;
   gasLimit?: bigint;
   gasUsed: bigint;
   effectiveGasPriceWei: bigint;
@@ -186,10 +203,17 @@ export interface FeeAttributionReport {
 
 export interface BoundaryCaseResult {
   id: string;
-  category: 'CASE_A_ISOLATION' | 'CASE_B_ATTRIBUTION' | 'CASE_C_CONCURRENCY' | 'CONTROL_ACCOUNT_B';
+  category:
+    | 'CASE_A_ISOLATION'
+    | 'CASE_B_ATTRIBUTION'
+    | 'CASE_C_CONCURRENCY'
+    | 'CASE_D_GAS_SIZING'
+    | 'CONTROL_ACCOUNT_B';
   title: string;
   passed: boolean;
   mode: 'dry-run' | 'live';
+  outcome: StepOutcome;
+  policyPreview?: PolicyPreviewSnapshot;
   txHash?: Hex;
   explorerUrl?: string;
   preflightStatus?: PreflightStatus;

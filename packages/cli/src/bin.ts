@@ -142,6 +142,7 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
   const modeArg = getArg(args, '--mode');
   const broadcast = args.includes('--broadcast') || modeArg === 'live';
   const freshControl = args.includes('--fresh-control');
+  const reuseExisting = args.includes('--reuse-existing');
   const mode = broadcast ? 'live' : 'dry-run';
 
   const outDir = resolve(baseCwd, getArg(args, '--out') ?? 'reports');
@@ -157,6 +158,23 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
       }
     } catch {
       // Ignore invalid cache
+    }
+  }
+
+  let existingLiveTxs:
+    | { spoofC?: Hex; tamperA?: Hex; revertA?: Hex; directA?: Hex }
+    | undefined;
+  const resultsFile = resolve(outDir, 'boundary-results.json');
+  if (reuseExisting && existsSync(resultsFile)) {
+    try {
+      const prev = JSON.parse(readFileSync(resultsFile, 'utf8'));
+      const c1 = prev.cases?.find((c: any) => c.id === 'case-a-spoof')?.txHash;
+      const c2 = prev.cases?.find((c: any) => c.id === 'case-a-value-tamper')?.txHash;
+      const c3Rev = prev.cases?.find((c: any) => c.id === 'case-b-fee-attribution')?.evidence?.revertTxHash;
+      const c3Dir = prev.cases?.find((c: any) => c.id === 'case-b-fee-attribution')?.evidence?.directTxHash;
+      existingLiveTxs = { spoofC: c1, tamperA: c2, revertA: c3Rev, directA: c3Dir };
+    } catch {
+      // Ignore invalid previous file
     }
   }
 
@@ -181,6 +199,7 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
     targetApp: (process.env.TARGET_APP_ADDRESS || undefined) as Address | undefined,
     sponsor: (process.env.CHALLENGE_SPONSOR_ADDRESS || undefined) as Address | undefined,
     cachedControlB,
+    existingLiveTxs,
   });
 
   // Cache Account B control transaction so it isn't re-spent on subsequent runs
