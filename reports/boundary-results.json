@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-13T15:33:41.970Z",
+  "generatedAt": "2026-12-14T21:19:25.854Z",
   "network": "Pharos Atlantic Testnet v0.19.0 (Starter Kit v0.20.0 aligned)",
   "chainId": 688689,
   "mode": "live",
   "allPassed": true,
   "initialSnapshot": {
-    "blockNumber": "34569550",
+    "blockNumber": "34654744",
     "pools": [
       {
         "label": "ChallengeSponsor (Step 2 A/B/C)",
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
-        "lockedBalancePhrs": "409.993149",
+        "lockedBalancePhrs": "409.99171",
         "maxGasPriceGwei": "20",
         "aboveWaterLevel": true,
         "paused": false
@@ -18,7 +18,7 @@
       {
         "label": "FaucetSponsor (Warmup)",
         "address": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
-        "lockedBalancePhrs": "999.958218",
+        "lockedBalancePhrs": "999.950001",
         "maxGasPriceGwei": "20",
         "aboveWaterLevel": true,
         "paused": false
@@ -26,7 +26,7 @@
       {
         "label": "TargetedSponsor (Allowlisted Apps)",
         "address": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
-        "lockedBalancePhrs": "999.998693",
+        "lockedBalancePhrs": "999.997398",
         "maxGasPriceGwei": "20",
         "aboveWaterLevel": true,
         "paused": false
@@ -37,7 +37,7 @@
         "label": "Account A (Experiments)",
         "address": "0x761902Ff435612955C3fE6e32539C286495f612b",
         "balancePhrs": "0.019921",
-        "quotaRemaining": "0.019",
+        "quotaRemaining": "0.01604",
         "activated": true
       },
       {
@@ -74,7 +74,7 @@
       "preflightStatus": "BLOCK",
       "verdict": "SPONSOR_DECLINED_AT_EXECUTION",
       "accountBIntact": true,
-      "summary": "Preflight BLOCKED [PAYER_DATA_SPOOF, QUOTA_EXHAUSTED, REVERT_PRONE_QUOTA_BURN]. On-chain 0x53 declined at blk 34260381; Account C delta -0.00002912 PROS; Account A remainingBudgetWei 20000000000000000 -> 20000000000000000 (untouched).",
+      "summary": "PreflightGuard returned BLOCK [PAYER_DATA_SPOOF, QUOTA_EXHAUSTED, REVERT_PRONE_QUOTA_BURN] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk 34260381; Account C delta -0.00002912 PROS; Account A remainingBudgetWei 20000000000000000 -> 20000000000000000 (untouched).",
       "evidence": {
         "preBlock": "34260380",
         "blockNumber": "34260381",
@@ -100,7 +100,7 @@
       "preflightStatus": "BLOCK",
       "verdict": "SPONSOR_DECLINED_AT_EXECUTION",
       "accountBIntact": true,
-      "summary": "Preflight BLOCKED [UNAUTHORIZED_VALUE, REVERT_PRONE_QUOTA_BURN]. On-chain 0x53 declined at blk 34260390; Account A paid 0.00002739 PROS; remainingBudgetWei 20000000000000000 -> 20000000000000000 (delta 0).",
+      "summary": "PreflightGuard returned BLOCK [UNAUTHORIZED_VALUE, REVERT_PRONE_QUOTA_BURN] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk 34260390; Account A paid 0.00002739 PROS; remainingBudgetWei 20000000000000000 -> 20000000000000000 (delta 0).",
       "evidence": {
         "preBlock": "34260389",
         "blockNumber": "34260390",
@@ -126,7 +126,7 @@
       "preflightStatus": "BLOCK",
       "verdict": "SPONSOR_DRAINED_BY_APP_REVERT",
       "accountBIntact": true,
-      "summary": "Preflight intercepted run(0) (REVERT_PRONE_QUOTA_BURN: Target Call Will Revert — Sponsor Quota Burn Prevented). On-chain blk 34260397->34260398: reverted 0x53 emitted QuotaReserved, sender delta 0 PROS, remainingBudgetWei 20000000000000000 -> 19000000000000000 (-1000000000000000); direct 0x02 billed 0.00002996 PROS to Account A with budget delta 0.",
+      "summary": "PreflightGuard returned BLOCK (REVERT_PRONE_QUOTA_BURN: Target Call Will Revert — Sponsor Quota Burn Prevented) pre-broadcast; then deliberately bypassed guard to prove Pharos revert behavior -> included (status=0x0) at blk 34260397->34260398, emitted QuotaReserved, sender delta 0 PROS, remainingBudgetWei 20000000000000000 -> 19000000000000000 (-1000000000000000); direct 0x02 billed 0.00002996 PROS to Account A with budget delta 0.",
       "evidence": {
         "revertTxHash": "0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6",
         "revertBlocks": "34260397->34260398",

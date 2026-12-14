@@ -56,6 +56,8 @@ export interface BoundaryRunOptions {
     tamperA?: Hex;
     revertA?: Hex;
     directA?: Hex;
+    bloatA?: Hex;
+    tightA?: Hex;
   };
 }
 
@@ -458,7 +460,7 @@ export async function runBoundarySuite(
       preflightStatus: spoofPreflight.status,
       verdict: attrC.verdict,
       accountBIntact: true,
-      summary: `Preflight BLOCKED [${Array.from(new Set(spoofPreflight.findings.map((f) => f.code))).join(', ')}]. On-chain 0x53 declined at blk ${attrC.blockNumber}; Account C delta ${formatPhrs(attrC.senderBalance?.deltaWei ?? 0n, 8)} PROS; Account A remainingBudgetWei ${preQA.remainingWei} -> ${postQA.remainingWei} (untouched).`,
+      summary: `PreflightGuard returned BLOCK [${Array.from(new Set(spoofPreflight.findings.map((f) => f.code))).join(', ')}] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk ${attrC.blockNumber}; Account C delta ${formatPhrs(attrC.senderBalance?.deltaWei ?? 0n, 8)} PROS; Account A remainingBudgetWei ${preQA.remainingWei} -> ${postQA.remainingWei} (untouched).`,
       evidence: {
         preBlock: attrC.preBlockNumber.toString(),
         blockNumber: attrC.blockNumber.toString(),
@@ -537,7 +539,7 @@ export async function runBoundarySuite(
       preflightStatus: tamperPreflight.status,
       verdict: attrTamper.verdict,
       accountBIntact: true,
-      summary: `Preflight BLOCKED [${Array.from(new Set(tamperPreflight.findings.map((f) => f.code))).join(', ')}]. On-chain 0x53 declined at blk ${attrTamper.blockNumber}; Account A paid ${attrTamper.totalFeePhrs} PROS; remainingBudgetWei ${attrTamper.senderBudget?.beforeWei} -> ${attrTamper.senderBudget?.afterWei} (delta 0).`,
+      summary: `PreflightGuard returned BLOCK [${Array.from(new Set(tamperPreflight.findings.map((f) => f.code))).join(', ')}] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk ${attrTamper.blockNumber}; Account A paid ${attrTamper.totalFeePhrs} PROS; remainingBudgetWei ${attrTamper.senderBudget?.beforeWei} -> ${attrTamper.senderBudget?.afterWei} (delta 0).`,
       evidence: {
         preBlock: attrTamper.preBlockNumber.toString(),
         blockNumber: attrTamper.blockNumber.toString(),
@@ -722,7 +724,7 @@ export async function runBoundarySuite(
     preflightStatus: revertPreflight.status,
     verdict: revertAttr.verdict,
     accountBIntact: true,
-    summary: `Preflight intercepted run(0) (${revertPreflight.blockingReason}). On-chain blk ${revertAttr.preBlockNumber}->${revertAttr.blockNumber}: reverted 0x53 emitted QuotaReserved, sender delta 0 PROS, remainingBudgetWei ${revertAttr.senderBudget?.beforeWei} -> ${revertAttr.senderBudget?.afterWei} (${revertAttr.senderBudget?.deltaWei}); direct 0x02 billed ${directAttr.totalFeePhrs} PROS to Account A with budget delta 0.`,
+    summary: `PreflightGuard returned BLOCK (${revertPreflight.blockingReason}) pre-broadcast; then deliberately bypassed guard to prove Pharos revert behavior -> included (status=0x0) at blk ${revertAttr.preBlockNumber}->${revertAttr.blockNumber}, emitted QuotaReserved, sender delta 0 PROS, remainingBudgetWei ${revertAttr.senderBudget?.beforeWei} -> ${revertAttr.senderBudget?.afterWei} (${revertAttr.senderBudget?.deltaWei}); direct 0x02 billed ${directAttr.totalFeePhrs} PROS to Account A with budget delta 0.`,
     evidence: {
       revertTxHash: revertAttr.txHash,
       revertBlocks: `${revertAttr.preBlockNumber}->${revertAttr.blockNumber}`,
@@ -767,29 +769,45 @@ export async function runBoundarySuite(
   let bloatedAttr: FeeAttributionReport;
   let tightAttr: FeeAttributionReport;
 
-  if (options.mode === 'live' && options.broadcast && options.privateKeyA) {
-    bloatedAttr = await sendAndReconcile0x53(rpc, options.privateKeyA, {
-      to: targetApp,
-      data: successData,
-      value: 0n,
-      gasLimit: bloatedGasLimit,
-      maxFeePerGas: liveGasPrice,
-      payer: sponsor,
-      payerData: '0x',
-      senderLabel: 'Account A (Bloated Gas)',
-      sponsorLabel: 'ChallengeSponsor',
-    });
-    tightAttr = await sendAndReconcile0x53(rpc, options.privateKeyA, {
-      to: targetApp,
-      data: successData,
-      value: 0n,
-      gasLimit: tightGasLimit,
-      maxFeePerGas: liveGasPrice,
-      payer: sponsor,
-      payerData: '0x',
-      senderLabel: 'Account A (Tight +20% Gas)',
-      sponsorLabel: 'ChallengeSponsor',
-    });
+  if (
+    options.mode === 'live' &&
+    ((options.existingLiveTxs?.bloatA && options.existingLiveTxs?.tightA) ||
+      (options.broadcast && options.privateKeyA))
+  ) {
+    bloatedAttr = options.existingLiveTxs?.bloatA
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.bloatA, {
+          sponsor,
+          senderLabel: 'Account A (Bloated Gas)',
+          sponsorLabel: 'ChallengeSponsor',
+        })
+      : await sendAndReconcile0x53(rpc, options.privateKeyA!, {
+          to: targetApp,
+          data: successData,
+          value: 0n,
+          gasLimit: bloatedGasLimit,
+          maxFeePerGas: liveGasPrice,
+          payer: sponsor,
+          payerData: '0x',
+          senderLabel: 'Account A (Bloated Gas)',
+          sponsorLabel: 'ChallengeSponsor',
+        });
+    tightAttr = options.existingLiveTxs?.tightA
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.tightA, {
+          sponsor,
+          senderLabel: 'Account A (Tight +20% Gas)',
+          sponsorLabel: 'ChallengeSponsor',
+        })
+      : await sendAndReconcile0x53(rpc, options.privateKeyA!, {
+          to: targetApp,
+          data: successData,
+          value: 0n,
+          gasLimit: tightGasLimit,
+          maxFeePerGas: liveGasPrice,
+          payer: sponsor,
+          payerData: '0x',
+          senderLabel: 'Account A (Tight +20% Gas)',
+          sponsorLabel: 'ChallengeSponsor',
+        });
   } else {
     const mockBloat = deterministicTxHash('pharos-v19-gas-bloat');
     const mockTight = deterministicTxHash('pharos-v19-gas-tight');
@@ -1078,6 +1096,7 @@ export function renderSubmissionMarkdown(report: BoundarySuiteReport): string {
     `- **Network:** ${report.network} (Chain ID \`${report.chainId}\`)`,
     `- **Mode:** \`${report.mode}\``,
     `- **Overall Verification:** **${report.allPassed ? 'ALL PASSED' : 'FAILED'}**`,
+    `- **Outcome Legend:** \`INCLUDED\` indicates on-chain block inclusion (matching Starter Kit v0.20.0), not execution success; negative boundary cases deliberately bypass \`PreflightGuard\` client-side after recording its \`BLOCK\` verdict to produce on-chain \`status=0x0\` proof.`,
     `- **Attribution Rule:** Derived per transaction from \`receipt.type\`, \`gasUsed * effectiveGasPrice\`, sender balance delta (\`block N-1 -> N\`), \`ChallengeSponsor.remainingBudgetWei\` delta (\`block N-1 -> N\`), and decoded \`QuotaReserved\` logs (independent of shared Vault balance noise).`,
     `- **Explorer:** ${PHAROS_EXPLORER_URL}`,
     ``,

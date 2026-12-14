@@ -13,6 +13,7 @@ import {
   decodeSponsoredTx0x53,
   diagnoseRawError,
   parseFeeAttribution,
+  renderSubmissionMarkdown,
   rlpSignatureScalar,
   rlpUint,
   runBoundarySuite,
@@ -191,14 +192,22 @@ test('parseFeeAttribution distinguishes execution-time sponsor decline from app 
 });
 
 test('diagnoseRawError maps Pharos node error codes accurately', () => {
-  const f = diagnoseRawError('TX_SPONSOR_BELOW_WATER_LEVEL (159)');
-  assert.equal(f.code, 'POOL_BELOW_WATER_LEVEL');
+  assert.equal(diagnoseRawError('TX_SPONSOR_BELOW_WATER_LEVEL (159)').code, 'POOL_BELOW_WATER_LEVEL');
+  assert.equal(diagnoseRawError('TX_SPONSOR_GASPRICE_TOO_HIGH (160)').code, 'GAS_PRICE_TOO_HIGH');
+  assert.equal(diagnoseRawError('TX_SPONSOR_WITHDRAW_PENDING (161)').code, 'WITHDRAWAL_PENDING');
+  assert.equal(diagnoseRawError('TX_DECODE_FAILED').code, 'TX_DECODE_FAILED');
+  assert.equal(diagnoseRawError('ReferenceApp: ZeroInput()').code, 'REVERT_PRONE_QUOTA_BURN');
   assert.equal(ISONSOR_ABI[0].name, 'willPay');
 });
 
-test('runBoundarySuite produces complete passing dry-run verification', async () => {
+test('runBoundarySuite produces complete passing dry-run verification including gas-bloat boundary', async () => {
   const suite = await runBoundarySuite(mockRpc, { mode: 'dry-run' });
   assert.equal(suite.allPassed, true);
-  assert.ok(suite.cases.length >= 4);
-  assert.ok(suite.attributions.length >= 3);
+  assert.equal(suite.cases.length, 5);
+  assert.ok(suite.cases.some((c) => c.id === 'case-d-gas-bloat' && c.passed));
+  assert.ok(suite.attributions.length >= 5);
+
+  const md = renderSubmissionMarkdown(suite);
+  assert.match(md, /Outcome Legend/);
+  assert.match(md, /remainingBudgetWei/);
 });

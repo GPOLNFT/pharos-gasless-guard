@@ -6,13 +6,16 @@
 > **Track 2 Submission — Build Gasless on Pharos: Developer Challenge**
 > Type `0x53` RLP Encoder/Decoder · 6-Stage Preflight Guard · `willPay` (`0x1e0cf379`) Diagnostics · Fee-Attribution Receipt Parser · `SponsorRegistry` Water-Level Monitor · Flight Recorder Web UI
 
+**Live Flight Recorder UI (GitHub Pages):** https://gpolnft.github.io/pharos-gasless-guard/ *(requires Pages source = GitHub Actions; also runs locally via `npm run dev`)*
+
 ---
 
 ## Scope & Limitations
 
-- **Target Network:** Pharos Atlantic Testnet **`v0.19.0`** (`Chain ID: 688689`, token `PROS`), aligned with **Starter Kit `v0.20.0`** (`ISponsor.PaymentContext` selector `0x1e0cf379`, outcome vocabulary `INCLUDED` / `REJECTED_BEFORE_INCLUSION` / `INCONCLUSIVE_TIMEOUT`, and `policyPreview`).
-- **Scope:** Purpose-built for Pharos native sponsored transactions (`type 0x53`) and `SponsorRegistry` accounting. Not intended as a generic ERC-4337 bundler or cross-chain paymaster.
-- **Public RPC Constraints:** Default Atlantic RPC limits (`500 req / 5 min`, `64 pending txs`) apply unless `PHAROS_RPC_URL` is pointed to a dedicated ZAN/Alchemy node.
+- **Target Network & Alignment:** Built for **Pharos Atlantic Testnet `v0.19.0`** (`Chain ID: 688689`, token `PROS`), aligned with **Starter Kit `v0.20.0`** (`ISponsor.PaymentContext` selector `0x1e0cf379`, outcome vocabulary `INCLUDED` / `REJECTED_BEFORE_INCLUSION` / `INCONCLUSIVE_TIMEOUT`, and `policyPreview`).
+- **On-Chain Evidence Scope:** All 7 live boundary & control transactions in [`SUBMISSION_PROOF.md`](./SUBMISSION_PROOF.md) were executed against **`ChallengeSponsor` (`0xfa219F1493D5ee63cEbC266327E40F0A299D431B`)** and **`ReferenceApp` (`0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`)**. `FaucetSponsor` and `TargetedSponsor` are continuously monitored read-only via `SponsorRegistry` (`npm run doctor` / `PoolStrip`), without executing separate live transactions against those two sponsors.
+- **Keyless vs. Keyed Commands:** Offline unit tests (`npm test`), dry-run simulations (`npm run verify:dry`), secret scanning (`npm run secret-scan`), and live RPC telemetry/receipt inspection (`npm run doctor`, `pharos-guard monitor`, `pharos-guard inspect --tx <hash>`) require **zero private keys**. Only `npm run verify:live` requires `.env` keys to broadcast new transactions.
+- **Niche by Design:** Purpose-built for Pharos native `0x53` sponsored transactions and `SponsorRegistry` accounting (not a generic ERC-4337 bundler).
 
 ---
 
@@ -51,8 +54,9 @@ pharos-gasless-guard/
 │   │   ├── diagnostics.ts    # Maps Pharos node codes (104/159/160/161/TX_DECODE_FAILED) & Decision enums
 │   │   ├── poolMonitor.ts    # Live SponsorRegistry lockedBalance, maxGasPrice & water-level monitor
 │   │   ├── receiptParser.ts  # Decodes QuotaReserved logs & block N-1->N sender/budget deltas
-│   │   └── boundaryRunner.ts # Dry-run & live A/B/C boundary verification + SUBMISSION_PROOF.md generator
-│   └── cli/            # pharos-guard CLI (`doctor`, `monitor`, `inspect`, `verify`)
+│   │   ├── boundaryRunner.ts # Dry-run & live A/B/C boundary verification + SUBMISSION_PROOF.md generator
+│   │   └── test/*.test.ts    # Unit test suites (tx0x53, preflight, receiptParser, poolMonitor)
+│   └── cli/            # pharos-guard CLI (`doctor`, `monitor`, `inspect`, `verify`, `secret-scan`)
 ├── apps/
 │   └── dashboard/      # Pharos Gasless Flight Recorder (React + Vite + Tailwind)
 ├── docs/
@@ -76,17 +80,21 @@ pharos-gasless-guard/
 
 ## Confirmed On-Chain Boundaries & Fee Attribution Provenance
 
-All 7 live transactions below were executed against `ChallengeSponsor` & `ReferenceApp`, verified via `parseFeeAttribution` (`block N-1 -> N` balance & `remainingBudgetWei` reads + `QuotaReserved` log decoding), and independently cross-checked with Starter Kit `v0.20.0` ([`docs/CROSS_CHECK.md`](./docs/CROSS_CHECK.md)). Full JSON/Markdown evidence lives in [`SUBMISSION_PROOF.md`](./SUBMISSION_PROOF.md) and [`reports/boundary-results.json`](./reports/boundary-results.json).
+> **How to read this table:**
+> - **Two-step verification for negative cases (`1a`, `1b`, `2a`):** `PreflightGuard` first evaluated each request and returned **`BLOCK`** pre-broadcast. Then our verification harness **deliberately bypassed the guard** to broadcast the raw `0x53` transaction on-chain purely to capture Atlantic Testnet proof (`receipt.status=0x0`).
+> - **`Outcome: INCLUDED`:** Matches Starter Kit `v0.20.0` terminology meaning *included in a mined block* (as opposed to `REJECTED_BEFORE_INCLUSION`), **not** execution success (`status=0x1`).
 
-| Boundary / Control | Outcome | Blocks (`N-1 -> N`) | Settled Fee & Sender Δ | `remainingBudgetWei` (`Before -> After`) | Attribution Provenance | Confirmed Tx |
-| --- | --- | --- | --- | --- | --- | --- |
-| **1a. Account C `payerData` spoof** | `INCLUDED` | `34260380 -> 34260381` | `0.00002912 PROS` (Sender Δ `-0.00002912`) | **A:** `20000000000000000 -> 20000000000000000` (`0`) | `receipt.type=0x53`, `no_QuotaReserved_log`, `senderDelta` | [0xa6a48a05...](https://atlantic.pharosscan.xyz/tx/0xa6a48a05166fd9d1471f94861adb1a4313ac0ded9b60dfac75968ba77f89a16e) |
-| **1b. Account A `value=1 wei` tamper** | `INCLUDED` | `34260389 -> 34260390` | `0.00002739 PROS` (Sender Δ `-0.00002739`) | **A:** `20000000000000000 -> 20000000000000000` (`0`) | `receipt.type=0x53`, `no_QuotaReserved_log`, `senderDelta` | [0xbe4166d7...](https://atlantic.pharosscan.xyz/tx/0xbe4166d73d1e5154f896006084470b339b85be6803d6377030def4e47aae4476) |
-| **2a. Approved `0x53` `run(0)` revert** | `INCLUDED` | `34260397 -> 34260398` | `0.00003423 PROS` (Sender Δ `0`) | **A:** `20000000000000000 -> 19000000000000000` (`-0.001 PROS`) | `receipt.type=0x53`, `QuotaReserved(0.001)`, `remainingBudgetWei Δ` | [0x88504ea8...](https://atlantic.pharosscan.xyz/tx/0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6) |
-| **2b. Direct `0x02` `willPay` self-paid** | `INCLUDED` | `34260403 -> 34260404` | `0.00002996 PROS` (Sender Δ `-0.00002996`) | **A:** `19000000000000000 -> 19000000000000000` (`0`) | `receipt.type=0x2`, `no_QuotaReserved_log`, `senderDelta` | [0x51587414...](https://atlantic.pharosscan.xyz/tx/0x51587414588f420037411a356b7d628bc7e077cff10fdc500b47af86bdb51c92) |
-| **3a. Gas bloat (`250,000` limit)** | `INCLUDED` | `34569558 -> 34569559` | `0.00003426 PROS` (Sender Δ `0`) | **A:** `19000000000000000 -> 16500000000000000` (`-0.0025 PROS`) | `QuotaReserved(0.0025)` vs `gasUsed*effPrice(0.00003426)` | [0x855623bd...](https://atlantic.pharosscan.xyz/tx/0x855623bdd15adebbf6ae9bdbe5b34d8b3d651052d9050506308fca7cd7e1ff08) |
-| **3b. Tight `+20%` Guard (`46,000` limit)** | `INCLUDED` | `34569565 -> 34569566` | `0.00003426 PROS` (Sender Δ `0`) | **A:** `16500000000000000 -> 16040000000000000` (`-0.00046 PROS`) | **5.43× lower upfront quota burn** (`0.00046` vs `0.0025 PROS`) | [0xdb7fa263...](https://atlantic.pharosscan.xyz/tx/0xdb7fa2638f00df1c5d0c4ec575eec213b242310664383d534b6e7c3a683c9a88) |
-| **Control. Account B clean `run(1)`** | `INCLUDED` | `34260412 -> 34260413` | `0.00003426 PROS` (Sender Δ `0`) | **B:** `10000000000000000 -> 9300000000000000` (`-0.0007 PROS`) | `receipt.type=0x53`, `QuotaReserved(0.0007)`, `senderDelta=0` | [0x5cebbed1...](https://atlantic.pharosscan.xyz/tx/0x5cebbed1fc88b85c54172af3b394bf419a4b0db3be33068c5423f28d739708f4) |
+All 7 live transactions below were verified via `parseFeeAttribution` (`block N-1 -> N` balance & `remainingBudgetWei` reads + `QuotaReserved` log decoding) and independently cross-checked with Starter Kit `v0.20.0` ([`docs/CROSS_CHECK.md`](./docs/CROSS_CHECK.md)). Full evidence lives in [`SUBMISSION_PROOF.md`](./SUBMISSION_PROOF.md) and [`reports/boundary-results.json`](./reports/boundary-results.json).
+
+| Boundary / Control | Preflight Verdict | On-Chain Outcome (`Status`) | Blocks (`N-1 -> N`) | Settled Fee & Sender Δ | `remainingBudgetWei` (`Before -> After`) | Attribution Provenance | Confirmed Tx |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **1a. Account C `payerData` spoof** *(deliberate bypass)* | `BLOCK` (`PAYER_DATA_SPOOF`, `QUOTA_EXHAUSTED`) | `INCLUDED` (`0x0` declined) | `34260380 -> 34260381` | `0.00002912 PROS` (Sender Δ `-0.00002912`) | **A:** `20000000000000000 -> 20000000000000000` (`0`) | `receipt.type=0x53`, `no_QuotaReserved_log`, `senderDelta` | [0xa6a48a05...](https://atlantic.pharosscan.xyz/tx/0xa6a48a05166fd9d1471f94861adb1a4313ac0ded9b60dfac75968ba77f89a16e) |
+| **1b. Account A `value=1 wei` tamper** *(deliberate bypass)* | `BLOCK` (`UNAUTHORIZED_VALUE`) | `INCLUDED` (`0x0` declined) | `34260389 -> 34260390` | `0.00002739 PROS` (Sender Δ `-0.00002739`) | **A:** `20000000000000000 -> 20000000000000000` (`0`) | `receipt.type=0x53`, `no_QuotaReserved_log`, `senderDelta` | [0xbe4166d7...](https://atlantic.pharosscan.xyz/tx/0xbe4166d73d1e5154f896006084470b339b85be6803d6377030def4e47aae4476) |
+| **2a. Approved `0x53` `run(0)` revert** *(deliberate bypass)* | `BLOCK` (`REVERT_PRONE_QUOTA_BURN`) | `INCLUDED` (`0x0` reverted) | `34260397 -> 34260398` | `0.00003423 PROS` (Sender Δ `0`) | **A:** `20000000000000000 -> 19000000000000000` (`-0.001 PROS`) | `receipt.type=0x53`, `QuotaReserved(0.001)`, `remainingBudgetWei Δ` | [0x88504ea8...](https://atlantic.pharosscan.xyz/tx/0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6) |
+| **2b. Direct `0x02` `willPay` self-paid** | `n/a` (`0x2` control) | `INCLUDED` (`0x1` success) | `34260403 -> 34260404` | `0.00002996 PROS` (Sender Δ `-0.00002996`) | **A:** `19000000000000000 -> 19000000000000000` (`0`) | `receipt.type=0x2`, `no_QuotaReserved_log`, `senderDelta` | [0x51587414...](https://atlantic.pharosscan.xyz/tx/0x51587414588f420037411a356b7d628bc7e077cff10fdc500b47af86bdb51c92) |
+| **3a. Gas bloat (`250,000` limit)** *(deliberate bloat)* | `ALLOW` (warns excess reserve) | `INCLUDED` (`0x1` success) | `34569558 -> 34569559` | `0.00003426 PROS` (Sender Δ `0`) | **A:** `19000000000000000 -> 16500000000000000` (`-0.0025 PROS`) | `QuotaReserved(0.0025)` vs `gasUsed*effPrice(0.00003426)` | [0x855623bd...](https://atlantic.pharosscan.xyz/tx/0x855623bdd15adebbf6ae9bdbe5b34d8b3d651052d9050506308fca7cd7e1ff08) |
+| **3b. Tight `+20%` Guard (`46,000` limit)** | `ALLOW` | `INCLUDED` (`0x1` success) | `34569565 -> 34569566` | `0.00003426 PROS` (Sender Δ `0`) | **A:** `16500000000000000 -> 16040000000000000` (`-0.00046 PROS`) | **5.43× lower upfront quota burn** (`0.00046` vs `0.0025 PROS`) | [0xdb7fa263...](https://atlantic.pharosscan.xyz/tx/0xdb7fa2638f00df1c5d0c4ec575eec213b242310664383d534b6e7c3a683c9a88) |
+| **Control. Account B clean `run(1)`** | `ALLOW` | `INCLUDED` (`0x1` success) | `34260412 -> 34260413` | `0.00003426 PROS` (Sender Δ `0`) | **B:** `10000000000000000 -> 9300000000000000` (`-0.0007 PROS`) | `receipt.type=0x53`, `QuotaReserved(0.0007)`, `senderDelta=0` | [0x5cebbed1...](https://atlantic.pharosscan.xyz/tx/0x5cebbed1fc88b85c54172af3b394bf419a4b0db3be33068c5423f28d739708f4) |
 
 ---
 
@@ -96,22 +104,9 @@ All 7 live transactions below were executed against `ChallengeSponsor` & `Refere
 npm ci
 npm run build
 npm test
+npm run secret-scan
 npm run doctor
 npm run verify:dry
-```
-
-### Sample Test & Dry-Run Output
-
-```text
-✔ 0x53 willPay selector matches Pharos v0.19.0 node selector 0x1e0cf379
-✔ signSponsoredTx0x53 & decodeSponsoredTx0x53 pass 64-nonce canonical RLP roundtrip
-✔ PreflightGuard allows clean 0x53 request for activated authorized sender
-✔ PreflightGuard blocks app-level revert to prevent sponsor quota burn
-✔ PreflightGuard catches payerData spoofing, nonzero value, and gas cap violation
-✔ parseFeeAttribution distinguishes execution-time sponsor decline from app revert drain
-✔ diagnoseRawError maps Pharos node error codes accurately
-✔ runBoundarySuite produces complete passing dry-run verification
-ℹ tests 8 | pass 8 | fail 0
 ```
 
 Run live Atlantic Testnet verification (after configuring `.env` from `.env.example`):
@@ -133,4 +128,4 @@ npm run dev
 ## License & Security
 
 - Licensed under **Apache-2.0** ([`LICENSE`](./LICENSE)).
-- `.env` is excluded via `.gitignore`; `npm run verify:live` runs a workspace secret scan before writing `SUBMISSION_PROOF.md`.
+- Secret hygiene is enforced in [`packages/cli/src/bin.ts`](./packages/cli/src/bin.ts) (`scanForSecrets` / `npm run secret-scan`) and run automatically inside CI and before writing `SUBMISSION_PROOF.md`. `.env` is ignored via `.gitignore`.

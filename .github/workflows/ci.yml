@@ -18,4 +18,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      - run: npm run verify:dry
+      - run: npm run secret-scan
+      - run: npm run verify:dry -- --out /tmp/dry-reports

@@ -162,7 +162,7 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
   }
 
   let existingLiveTxs:
-    | { spoofC?: Hex; tamperA?: Hex; revertA?: Hex; directA?: Hex }
+    | { spoofC?: Hex; tamperA?: Hex; revertA?: Hex; directA?: Hex; bloatA?: Hex; tightA?: Hex }
     | undefined;
   const resultsFile = resolve(outDir, 'boundary-results.json');
   if (reuseExisting && existsSync(resultsFile)) {
@@ -172,7 +172,16 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
       const c2 = prev.cases?.find((c: any) => c.id === 'case-a-value-tamper')?.txHash;
       const c3Rev = prev.cases?.find((c: any) => c.id === 'case-b-fee-attribution')?.evidence?.revertTxHash;
       const c3Dir = prev.cases?.find((c: any) => c.id === 'case-b-fee-attribution')?.evidence?.directTxHash;
-      existingLiveTxs = { spoofC: c1, tamperA: c2, revertA: c3Rev, directA: c3Dir };
+      const c4Bloat = prev.cases?.find((c: any) => c.id === 'case-d-gas-bloat')?.evidence?.bloatedTxHash;
+      const c4Tight = prev.cases?.find((c: any) => c.id === 'case-d-gas-bloat')?.evidence?.tightTxHash;
+      existingLiveTxs = {
+        spoofC: c1,
+        tamperA: c2,
+        revertA: c3Rev,
+        directA: c3Dir,
+        bloatA: c4Bloat,
+        tightA: c4Tight,
+      };
     } catch {
       // Ignore invalid previous file
     }
@@ -232,6 +241,17 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
   if (!suite.allPassed) process.exitCode = 1;
 }
 
+function cmdSecretScan(): void {
+  const baseCwd = process.env.INIT_CWD || process.cwd();
+  const leaks = scanForSecrets(baseCwd);
+  if (leaks.length > 0) {
+    console.error(`SECRET SCAN FAILED: ${leaks.join('; ')}`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`secretScan=PASSED (scanned ${baseCwd}; zero private keys or .env credentials exposed)`);
+}
+
 function printHelp(): void {
   console.log(`
 pharos-guard — Pharos v0.19.0 0x53 Preflight Guard, Receipt Parser & Pool Monitor
@@ -240,8 +260,9 @@ Commands:
   doctor                                   Check Atlantic RPC, ChallengeSponsor, pools & A/B/C quotas
   monitor [--sponsor 0x..]                 Inspect SponsorRegistry locked balances & water levels
   inspect --tx 0x.. [--sponsor 0x..]       Reconcile fee attribution, balance deltas & willPay logs
-  verify [--mode dry-run|live] [--fresh-control]
+  verify [--mode dry-run|live] [--fresh-control] [--reuse-existing]
                                            Run Boundary Verification Suite & generate SUBMISSION_PROOF.md
+  secret-scan                              Scan tracked workspace files for private key leaks
 `);
 }
 
@@ -263,6 +284,9 @@ async function main(): Promise<void> {
       break;
     case 'verify':
       await cmdVerify(rpc, rest);
+      break;
+    case 'secret-scan':
+      cmdSecretScan();
       break;
     default:
       printHelp();

@@ -13,6 +13,7 @@
     "doctor": "npm run cli --workspace=@pharos-gasless/cli -- doctor",
     "verify:dry": "npm run cli --workspace=@pharos-gasless/cli -- verify --mode dry-run",
     "verify:live": "npm run cli --workspace=@pharos-gasless/cli -- verify --mode live",
+    "secret-scan": "npm run cli --workspace=@pharos-gasless/cli -- secret-scan",
     "dev": "npm run dev --workspace=@pharos-gasless/dashboard"
   },
   "devDependencies": {
