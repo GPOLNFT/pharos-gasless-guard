@@ -272,12 +272,18 @@ export function PreflightLab({ rpcUrl }: { rpcUrl: string }) {
                 )}
                 <div>
                   <div className="text-sm font-bold tracking-wide text-white">
-                    PREFLIGHT VERDICT: {loading ? 'CHECKING...' : report.status}
+                    {loading
+                      ? 'Checking transaction safety...'
+                      : report.status === 'ALLOW'
+                        ? 'SAFE TO SEND — Sponsor Covers Gas'
+                        : report.status === 'WARN'
+                          ? 'CAUTION — Review Warning Before Sending'
+                          : 'BLOCKED — Would Waste Gas or Sponsor Quota'}
                   </div>
                   <div className="text-xs text-slate-300">
                     {report.canBroadcast
-                      ? `Safe to sign and broadcast as 0x53 (checkPayment=${report.willPayDecision ?? 'Approved'}).`
-                      : `Broadcast intercepted — Payer at risk if sent: ${report.payerAtRisk}`}
+                      ? `Preflight passed (${report.willPayDecision ?? 'Approved'}). Ready for 0x53 gasless execution.`
+                      : `Stopped before broadcast so ${report.payerAtRisk === 'SPONSOR' ? 'the sponsor does not lose quota' : 'the sender does not pay failed gas'}.`}
                   </div>
                 </div>
               </div>

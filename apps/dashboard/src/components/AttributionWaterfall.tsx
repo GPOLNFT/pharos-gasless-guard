@@ -129,6 +129,15 @@ export function AttributionWaterfall({ rpcUrl, sampleReports }: AttributionWater
             <div className="space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
+                  <div className="mb-1.5 text-sm font-bold text-white">
+                    {current.actualPayer === 'SPONSOR_POOL'
+                      ? current.executionStatus === 'SUCCESS'
+                        ? 'Who Paid? Sponsor Pool (Gasless Success)'
+                        : 'Who Paid? Sponsor Pool (App Reverted — Quota Still Spent)'
+                      : current.actualPayer === 'SENDER'
+                        ? 'Who Paid? Sender Directly (Not Sponsored)'
+                        : 'No Fee Settled On-Chain'}
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${VERDICT_BADGE[current.verdict]}`}

@@ -1,12 +1,19 @@
 # Pharos Gasless Guard & Flight Recorder
 
+**In one sentence:** A preflight safety guard and visual receipt inspector that stops Pharos `0x53` gasless transactions from wasting sponsor quotas before broadcast — and proves in plain English who actually paid the gas afterward.
+
 [![CI](https://github.com/GPOLNFT/pharos-gasless-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/GPOLNFT/pharos-gasless-guard/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
-> **Track 2 Submission — Build Gasless on Pharos: Developer Challenge**
-> Type `0x53` RLP Encoder/Decoder · 6-Stage Preflight Guard · `willPay` (`0x1e0cf379`) Diagnostics · Fee-Attribution Receipt Parser · `SponsorRegistry` Water-Level Monitor · Flight Recorder Web UI
+**Live Demo:** https://gpolnft.github.io/pharos-gasless-guard/ · **Track 2 Submission:** Pharos Build Gasless Developer Challenge
 
-**Live Flight Recorder UI (GitHub Pages):** https://gpolnft.github.io/pharos-gasless-guard/ *(requires Pages source = GitHub Actions; also runs locally via `npm run dev`)*
+---
+
+## 30-Second Overview
+
+- **The Problem:** On Pharos, a gasless `0x53` transaction that reverts inside an app *still* burns the sponsor's quota, an oversized `gasLimit` locks up ~5× more budget than needed, and declined requests quietly charge the user's own wallet.
+- **Our Solution:** An SDK (`@pharos-gasless/guard`), CLI (`pharos-guard`), and interactive **Flight Recorder** dashboard that simulate every call pre-broadcast, auto-size gas (+20%), monitor sponsor vault water levels, and explain on-chain fee receipts clearly.
+- **Proven Live:** All 5 boundary cases + Account B control verified on Pharos Atlantic Testnet (`7` real tx hashes, `17` unit tests, cross-checked against Starter Kit `v0.20.0`).
 
 ---
 

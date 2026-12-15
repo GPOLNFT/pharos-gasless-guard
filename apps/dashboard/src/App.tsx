@@ -190,7 +190,7 @@ export default function App() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
         <div className="flex items-center gap-3.5">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/20">
             <Radar className="h-6 w-6" />
@@ -201,11 +201,11 @@ export default function App() {
                 Pharos Gasless Flight Recorder
               </h1>
               <span className="rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cyan-300">
-                Track 2 · v0.19.0 0x53 Guard
+                Track 2 · 0x53 Guard
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Preflight Revert-Protection · willPay (0x1e0cf379) Diagnostics · Fee-Attribution Parser · Water-Level Monitor
+            <p className="mt-1 text-sm text-slate-200">
+              Catch sponsor-draining transactions before sending — and see in plain English who paid the gas after they land.
             </p>
           </div>
         </div>
@@ -222,6 +222,28 @@ export default function App() {
           />
         </div>
       </header>
+
+      {/* 3-Second Plain-English Guide */}
+      <div className="mb-8 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3">
+          <div className="text-xs font-semibold text-cyan-300">1. Stop Quota-Burning Reverts</div>
+          <p className="mt-1 text-xs text-slate-400">
+            On Pharos, app reverts still charge the sponsor. We simulate first and block doomed calls before broadcast.
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3">
+          <div className="text-xs font-semibold text-emerald-300">2. Cut Excess Gas Reservations</div>
+          <p className="mt-1 text-xs text-slate-400">
+            Bloated gas limits lock up 5× more sponsor budget upfront. Our +20% gas sizer keeps reservations tight.
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3">
+          <div className="text-xs font-semibold text-amber-300">3. Instant Fee Proof</div>
+          <p className="mt-1 text-xs text-slate-400">
+            Verify at a glance whether the Sponsor or Sender actually paid — backed by receipts, logs, and balance deltas.
+          </p>
+        </div>
+      </div>
 
       <div className="space-y-8">
         <PoolStrip
