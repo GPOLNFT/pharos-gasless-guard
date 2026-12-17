@@ -82,9 +82,10 @@ function hydrateSuiteReport(raw: typeof liveEvidenceJson): BoundarySuiteReport {
         kind: l.kind as BoundarySuiteReport['attributions'][number]['sponsorLogs'][number]['kind'],
         payer: l.payer as `0x${string}`,
         sender: l.sender as `0x${string}` | null,
-        nonce: l.nonce ? BigInt(l.nonce) : undefined,
-        reservedWei: l.reservedWei ? BigInt(l.reservedWei) : undefined,
-        remainingWei: l.remainingWei ? BigInt(l.remainingWei) : undefined,
+        nonce: 'nonce' in l && l.nonce ? BigInt(l.nonce) : undefined,
+        reservedWei: 'reservedWei' in l && l.reservedWei ? BigInt(l.reservedWei) : undefined,
+        remainingWei: 'remainingWei' in l && l.remainingWei ? BigInt(l.remainingWei) : undefined,
+        target: 'target' in l && l.target ? (l.target as `0x${string}`) : undefined,
       })),
     })),
   };

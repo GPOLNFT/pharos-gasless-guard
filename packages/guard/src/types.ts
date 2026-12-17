@@ -208,6 +208,7 @@ export interface BoundaryCaseResult {
     | 'CASE_B_ATTRIBUTION'
     | 'CASE_C_CONCURRENCY'
     | 'CASE_D_GAS_SIZING'
+    | 'CASE_E_MULTI_SPONSOR'
     | 'CONTROL_ACCOUNT_B';
   title: string;
   passed: boolean;

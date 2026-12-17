@@ -162,7 +162,16 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
   }
 
   let existingLiveTxs:
-    | { spoofC?: Hex; tamperA?: Hex; revertA?: Hex; directA?: Hex; bloatA?: Hex; tightA?: Hex }
+    | {
+        spoofC?: Hex;
+        tamperA?: Hex;
+        revertA?: Hex;
+        directA?: Hex;
+        bloatA?: Hex;
+        tightA?: Hex;
+        faucetA?: Hex;
+        targetedA?: Hex;
+      }
     | undefined;
   const resultsFile = resolve(outDir, 'boundary-results.json');
   if (reuseExisting && existsSync(resultsFile)) {
@@ -174,6 +183,8 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
       const c3Dir = prev.cases?.find((c: any) => c.id === 'case-b-fee-attribution')?.evidence?.directTxHash;
       const c4Bloat = prev.cases?.find((c: any) => c.id === 'case-d-gas-bloat')?.evidence?.bloatedTxHash;
       const c4Tight = prev.cases?.find((c: any) => c.id === 'case-d-gas-bloat')?.evidence?.tightTxHash;
+      const c5Faucet = prev.cases?.find((c: any) => c.id === 'case-e-multi-sponsor')?.evidence?.faucetTxHash;
+      const c5Targeted = prev.cases?.find((c: any) => c.id === 'case-e-multi-sponsor')?.evidence?.targetedTxHash;
       existingLiveTxs = {
         spoofC: c1,
         tamperA: c2,
@@ -181,6 +192,8 @@ async function cmdVerify(rpc: PharosRpcClient, args: string[]): Promise<void> {
         directA: c3Dir,
         bloatA: c4Bloat,
         tightA: c4Tight,
+        faucetA: c5Faucet,
+        targetedA: c5Targeted,
       };
     } catch {
       // Ignore invalid previous file

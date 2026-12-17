@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-14T21:19:25.854Z",
+  "generatedAt": "2026-12-17T11:42:35.050Z",
   "network": "Pharos Atlantic Testnet v0.19.0 (Starter Kit v0.20.0 aligned)",
   "chainId": 688689,
   "mode": "live",
   "allPassed": true,
   "initialSnapshot": {
-    "blockNumber": "34654744",
+    "blockNumber": "34855757",
     "pools": [
       {
         "label": "ChallengeSponsor (Step 2 A/B/C)",
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
-        "lockedBalancePhrs": "409.99171",
+        "lockedBalancePhrs": "409.988421",
         "maxGasPriceGwei": "20",
         "aboveWaterLevel": true,
         "paused": false
@@ -18,7 +18,7 @@
       {
         "label": "FaucetSponsor (Warmup)",
         "address": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
-        "lockedBalancePhrs": "999.950001",
+        "lockedBalancePhrs": "999.948592",
         "maxGasPriceGwei": "20",
         "aboveWaterLevel": true,
         "paused": false
@@ -26,7 +26,7 @@
       {
         "label": "TargetedSponsor (Allowlisted Apps)",
         "address": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
-        "lockedBalancePhrs": "999.997398",
+        "lockedBalancePhrs": "999.981657",
         "maxGasPriceGwei": "20",
         "aboveWaterLevel": true,
         "paused": false
@@ -36,8 +36,8 @@
       {
         "label": "Account A (Experiments)",
         "address": "0x761902Ff435612955C3fE6e32539C286495f612b",
-        "balancePhrs": "0.019921",
-        "quotaRemaining": "0.01604",
+        "balancePhrs": "0.019864",
+        "quotaRemaining": "0.01208",
         "activated": true
       },
       {
@@ -50,7 +50,7 @@
       {
         "label": "Account C (Zero Quota)",
         "address": "0x5282B5938652cFdFBcD2fbfB16696e2055485CB9",
-        "balancePhrs": "0.019949",
+        "balancePhrs": "0.01992",
         "quotaRemaining": "0",
         "activated": true
       }
@@ -69,18 +69,18 @@
         "decision": "InsufficientBudget",
         "approved": false
       },
-      "txHash": "0xa6a48a05166fd9d1471f94861adb1a4313ac0ded9b60dfac75968ba77f89a16e",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xa6a48a05166fd9d1471f94861adb1a4313ac0ded9b60dfac75968ba77f89a16e",
+      "txHash": "0x220b09a17d124457754aa643b301016e81c371565bb97600246dadcc1cb1bf73",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x220b09a17d124457754aa643b301016e81c371565bb97600246dadcc1cb1bf73",
       "preflightStatus": "BLOCK",
       "verdict": "SPONSOR_DECLINED_AT_EXECUTION",
       "accountBIntact": true,
-      "summary": "PreflightGuard returned BLOCK [PAYER_DATA_SPOOF, QUOTA_EXHAUSTED, REVERT_PRONE_QUOTA_BURN] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk 34260381; Account C delta -0.00002912 PROS; Account A remainingBudgetWei 20000000000000000 -> 20000000000000000 (untouched).",
+      "summary": "PreflightGuard returned BLOCK [PAYER_DATA_SPOOF, QUOTA_EXHAUSTED, REVERT_PRONE_QUOTA_BURN] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk 34852103; Account C delta -0.00002912 PROS; Account A remainingBudgetWei 16040000000000000 -> 16040000000000000 (untouched).",
       "evidence": {
-        "preBlock": "34260380",
-        "blockNumber": "34260381",
-        "accountABudgetBefore": "20000000000000000",
-        "accountABudgetAfter": "20000000000000000",
-        "provenance": "receipt.type=0x53 + gasUsed(29120)*effPrice(1000000000) + senderDelta(-0.00002912)@blk(34260380->34260381) + no_QuotaReserved_log + remainingBudgetWei(0->0)"
+        "preBlock": "34852102",
+        "blockNumber": "34852103",
+        "accountABudgetBefore": "16040000000000000",
+        "accountABudgetAfter": "16040000000000000",
+        "provenance": "receipt.type=0x53 + gasUsed(29120)*effPrice(1000000000) + senderDelta(-0.00002912)@blk(34852102->34852103) + no_sponsor_approval_log + remainingBudgetWei(0->0)"
       }
     },
     {
@@ -95,18 +95,18 @@
         "decision": "NonZeroValue",
         "approved": false
       },
-      "txHash": "0xbe4166d73d1e5154f896006084470b339b85be6803d6377030def4e47aae4476",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xbe4166d73d1e5154f896006084470b339b85be6803d6377030def4e47aae4476",
+      "txHash": "0x319188d47f4f2cc68843348eed5beea3e9e3cfd010c13eaca3c415f474579aea",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x319188d47f4f2cc68843348eed5beea3e9e3cfd010c13eaca3c415f474579aea",
       "preflightStatus": "BLOCK",
       "verdict": "SPONSOR_DECLINED_AT_EXECUTION",
       "accountBIntact": true,
-      "summary": "PreflightGuard returned BLOCK [UNAUTHORIZED_VALUE, REVERT_PRONE_QUOTA_BURN] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk 34260390; Account A paid 0.00002739 PROS; remainingBudgetWei 20000000000000000 -> 20000000000000000 (delta 0).",
+      "summary": "PreflightGuard returned BLOCK [UNAUTHORIZED_VALUE, REVERT_PRONE_QUOTA_BURN] pre-broadcast; then deliberately broadcast raw 0x53 as proof -> included (status=0x0) & declined on-chain at blk 34852113; Account A paid 0.00002739 PROS; remainingBudgetWei 16040000000000000 -> 16040000000000000 (delta 0).",
       "evidence": {
-        "preBlock": "34260389",
-        "blockNumber": "34260390",
-        "budgetBefore": "20000000000000000",
-        "budgetAfter": "20000000000000000",
-        "provenance": "receipt.type=0x53 + gasUsed(27399)*effPrice(1000000000) + senderDelta(-0.00002739)@blk(34260389->34260390) + no_QuotaReserved_log + remainingBudgetWei(20000000000000000->20000000000000000)"
+        "preBlock": "34852112",
+        "blockNumber": "34852113",
+        "budgetBefore": "16040000000000000",
+        "budgetAfter": "16040000000000000",
+        "provenance": "receipt.type=0x53 + gasUsed(27399)*effPrice(1000000000) + senderDelta(-0.00002739)@blk(34852112->34852113) + no_sponsor_approval_log + remainingBudgetWei(16040000000000000->16040000000000000)"
       }
     },
     {
@@ -121,21 +121,21 @@
         "decision": "Approved",
         "approved": true
       },
-      "txHash": "0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6",
+      "txHash": "0x6838e1294b1b2f00477a92ed5609477ac889a344ba44e55f03ea5d66a9c7a9c1",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x6838e1294b1b2f00477a92ed5609477ac889a344ba44e55f03ea5d66a9c7a9c1",
       "preflightStatus": "BLOCK",
       "verdict": "SPONSOR_DRAINED_BY_APP_REVERT",
       "accountBIntact": true,
-      "summary": "PreflightGuard returned BLOCK (REVERT_PRONE_QUOTA_BURN: Target Call Will Revert — Sponsor Quota Burn Prevented) pre-broadcast; then deliberately bypassed guard to prove Pharos revert behavior -> included (status=0x0) at blk 34260397->34260398, emitted QuotaReserved, sender delta 0 PROS, remainingBudgetWei 20000000000000000 -> 19000000000000000 (-1000000000000000); direct 0x02 billed 0.00002996 PROS to Account A with budget delta 0.",
+      "summary": "PreflightGuard returned BLOCK (REVERT_PRONE_QUOTA_BURN: Target Call Will Revert — Sponsor Quota Burn Prevented) pre-broadcast; then deliberately bypassed guard to prove Pharos revert behavior -> included (status=0x0) at blk 34852121->34852122, emitted QuotaReserved, sender delta 0 PROS, remainingBudgetWei 16040000000000000 -> 15040000000000000 (-1000000000000000); direct 0x02 billed 0.00002996 PROS to Account A with budget delta 0.",
       "evidence": {
-        "revertTxHash": "0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6",
-        "revertBlocks": "34260397->34260398",
-        "revertBudgetBefore": "20000000000000000",
-        "revertBudgetAfter": "19000000000000000",
+        "revertTxHash": "0x6838e1294b1b2f00477a92ed5609477ac889a344ba44e55f03ea5d66a9c7a9c1",
+        "revertBlocks": "34852121->34852122",
+        "revertBudgetBefore": "16040000000000000",
+        "revertBudgetAfter": "15040000000000000",
         "revertBudgetDelta": "-1000000000000000",
-        "directTxHash": "0x51587414588f420037411a356b7d628bc7e077cff10fdc500b47af86bdb51c92",
+        "directTxHash": "0x51e86101131da3a187b3ce88f90b1548ee86248c9fb287a080262972619763af",
         "directSenderDelta": "-29962000000000",
-        "provenance": "receipt.type=0x53 + gasUsed(34233)*effPrice(1000000000) + senderDelta(0)@blk(34260397->34260398) + QuotaReserved(reserved=1000000000000000) + remainingBudgetWei(20000000000000000->19000000000000000)"
+        "provenance": "receipt.type=0x53 + gasUsed(34233)*effPrice(1000000000) + senderDelta(0)@blk(34852121->34852122) + CHALLENGE_QUOTA_RESERVED(reserved=1000000000000000) + remainingBudgetWei(16040000000000000->15040000000000000)"
       }
     },
     {
@@ -150,21 +150,45 @@
         "decision": "Approved",
         "approved": true
       },
-      "txHash": "0x855623bdd15adebbf6ae9bdbe5b34d8b3d651052d9050506308fca7cd7e1ff08",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x855623bdd15adebbf6ae9bdbe5b34d8b3d651052d9050506308fca7cd7e1ff08",
+      "txHash": "0xc0e439ce0d26a4db6b22e5ac47aa45dbb38fea20b42fac43d212a1258d684a70",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xc0e439ce0d26a4db6b22e5ac47aa45dbb38fea20b42fac43d212a1258d684a70",
       "preflightStatus": "ALLOW",
       "verdict": "SPONSOR_PAID_SUCCESS",
       "accountBIntact": true,
       "summary": "Bloated gasLimit (250000) deducted 0.0025 PROS from remainingBudgetWei upfront even though actual settlement was 0.00003426 PROS; PreflightGuard +20% sizing (46000 gas) cut quota burn to 0.00046 PROS.",
       "evidence": {
-        "bloatedTxHash": "0x855623bdd15adebbf6ae9bdbe5b34d8b3d651052d9050506308fca7cd7e1ff08",
+        "bloatedTxHash": "0xc0e439ce0d26a4db6b22e5ac47aa45dbb38fea20b42fac43d212a1258d684a70",
         "bloatedGasLimit": "250000",
         "bloatedQuotaBurnWei": "2500000000000000",
         "bloatedSettledWei": "34266000000000",
-        "tightTxHash": "0xdb7fa2638f00df1c5d0c4ec575eec213b242310664383d534b6e7c3a683c9a88",
+        "tightTxHash": "0x76caec70ecd47cb4a546d9ee6e26d6929e35d965c991e6a3415ed4d8102cc00b",
         "tightGasLimit": "46000",
         "tightQuotaBurnWei": "460000000000000",
         "tightSettledWei": "34266000000000"
+      }
+    },
+    {
+      "id": "case-e-multi-sponsor",
+      "category": "CASE_E_MULTI_SPONSOR",
+      "title": "Multi-sponsor 0x53 verification across FaucetSponsor & TargetedSponsor",
+      "passed": true,
+      "mode": "live",
+      "outcome": "INCLUDED",
+      "txHash": "0x0cdef65e5fff0ab369a7314dd0f169eb0ec56f7f3a91617255d5ed35a8f619fd",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x0cdef65e5fff0ab369a7314dd0f169eb0ec56f7f3a91617255d5ed35a8f619fd",
+      "preflightStatus": "ALLOW",
+      "verdict": "SPONSOR_PAID_SUCCESS",
+      "accountBIntact": true,
+      "summary": "Verified live 0x53 sponsorship across FaucetSponsor (0.00006052 PROS, sender delta 0) and TargetedSponsor (0.00003657 PROS, sender delta 0) with independent log decoding.",
+      "evidence": {
+        "faucetTxHash": "0xb47b69de693b0bbe0e6d6759033e8a08419e52034891a2616d8875d97f931757",
+        "faucetLogs": [
+          "QUOTA_SPONSOR_LOG"
+        ],
+        "targetedTxHash": "0x0cdef65e5fff0ab369a7314dd0f169eb0ec56f7f3a91617255d5ed35a8f619fd",
+        "targetedLogs": [
+          "TARGETED_SPONSOR_LOG"
+        ]
       }
     },
     {
@@ -190,18 +214,18 @@
         "blockNumber": "34260413",
         "txHash": "0x5cebbed1fc88b85c54172af3b394bf419a4b0db3be33068c5423f28d739708f4",
         "verdict": "SPONSOR_PAID_SUCCESS",
-        "provenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34260412->34260413) + QuotaReserved(reserved=700000000000000) + remainingBudgetWei(10000000000000000->9300000000000000)"
+        "provenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34260412->34260413) + CHALLENGE_QUOTA_RESERVED(reserved=700000000000000) + remainingBudgetWei(10000000000000000->9300000000000000)"
       }
     }
   ],
   "attributions": [
     {
-      "txHash": "0xa6a48a05166fd9d1471f94861adb1a4313ac0ded9b60dfac75968ba77f89a16e",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xa6a48a05166fd9d1471f94861adb1a4313ac0ded9b60dfac75968ba77f89a16e",
+      "txHash": "0x220b09a17d124457754aa643b301016e81c371565bb97600246dadcc1cb1bf73",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x220b09a17d124457754aa643b301016e81c371565bb97600246dadcc1cb1bf73",
       "outcome": "INCLUDED",
       "txType": "0x53",
-      "blockNumber": "34260381",
-      "preBlockNumber": "34260380",
+      "blockNumber": "34852103",
+      "preBlockNumber": "34852102",
       "transactionIndex": 0,
       "from": "0x5282b5938652cfdfbcd2fbfb16696e2055485cb9",
       "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
@@ -209,7 +233,7 @@
       "executionStatus": "REVERTED",
       "sponsorApproved": false,
       "sponsorDecisionSource": "sender_balance_debited_no_approval_log",
-      "attributionProvenance": "receipt.type=0x53 + gasUsed(29120)*effPrice(1000000000) + senderDelta(-0.00002912)@blk(34260380->34260381) + no_QuotaReserved_log + remainingBudgetWei(0->0)",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(29120)*effPrice(1000000000) + senderDelta(-0.00002912)@blk(34852102->34852103) + no_sponsor_approval_log + remainingBudgetWei(0->0)",
       "gasLimit": "80000",
       "gasUsed": "29120",
       "effectiveGasPriceWei": "1000000000",
@@ -221,15 +245,15 @@
       "senderBalance": {
         "address": "0x5282b5938652cfdfbcd2fbfb16696e2055485cb9",
         "label": "Account C (Spoof)",
-        "beforeWei": "19979000000000000",
-        "afterWei": "19949880000000000",
+        "beforeWei": "19949880000000000",
+        "afterWei": "19920760000000000",
         "deltaWei": "-29120000000000"
       },
       "sponsorPool": {
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
         "label": "ChallengeSponsor",
-        "beforeWei": "409999794503000000000",
-        "afterWei": "409999794503000000000",
+        "beforeWei": "409988524752000000000",
+        "afterWei": "409988524752000000000",
         "deltaWei": "0"
       },
       "senderBudget": {
@@ -243,12 +267,12 @@
       "explanation": "Sponsor willPay declined 0x53 request at execution; receipt status=0x0, no QuotaReserved log emitted, and sender paid 0.00002912 PROS directly."
     },
     {
-      "txHash": "0xbe4166d73d1e5154f896006084470b339b85be6803d6377030def4e47aae4476",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xbe4166d73d1e5154f896006084470b339b85be6803d6377030def4e47aae4476",
+      "txHash": "0x319188d47f4f2cc68843348eed5beea3e9e3cfd010c13eaca3c415f474579aea",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x319188d47f4f2cc68843348eed5beea3e9e3cfd010c13eaca3c415f474579aea",
       "outcome": "INCLUDED",
       "txType": "0x53",
-      "blockNumber": "34260390",
-      "preBlockNumber": "34260389",
+      "blockNumber": "34852113",
+      "preBlockNumber": "34852112",
       "transactionIndex": 0,
       "from": "0x761902ff435612955c3fe6e32539c286495f612b",
       "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
@@ -256,7 +280,7 @@
       "executionStatus": "REVERTED",
       "sponsorApproved": false,
       "sponsorDecisionSource": "sender_balance_debited_no_approval_log",
-      "attributionProvenance": "receipt.type=0x53 + gasUsed(27399)*effPrice(1000000000) + senderDelta(-0.00002739)@blk(34260389->34260390) + no_QuotaReserved_log + remainingBudgetWei(20000000000000000->20000000000000000)",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(27399)*effPrice(1000000000) + senderDelta(-0.00002739)@blk(34852112->34852113) + no_sponsor_approval_log + remainingBudgetWei(16040000000000000->16040000000000000)",
       "gasLimit": "80000",
       "gasUsed": "27399",
       "effectiveGasPriceWei": "1000000000",
@@ -268,34 +292,34 @@
       "senderBalance": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "Account A (Value Tamper)",
-        "beforeWei": "19979000000000000",
-        "afterWei": "19951601000000000",
+        "beforeWei": "19921639000000000",
+        "afterWei": "19894240000000000",
         "deltaWei": "-27399000000000"
       },
       "sponsorPool": {
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
         "label": "ChallengeSponsor",
-        "beforeWei": "409999794503000000000",
-        "afterWei": "409999794503000000000",
+        "beforeWei": "409988524752000000000",
+        "afterWei": "409988524752000000000",
         "deltaWei": "0"
       },
       "senderBudget": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "ChallengeSponsor.remainingBudgetWei",
-        "beforeWei": "20000000000000000",
-        "afterWei": "20000000000000000",
+        "beforeWei": "16040000000000000",
+        "afterWei": "16040000000000000",
         "deltaWei": "0"
       },
       "sponsorLogs": [],
       "explanation": "Sponsor willPay declined 0x53 request at execution; receipt status=0x0, no QuotaReserved log emitted, and sender paid 0.00002739 PROS directly."
     },
     {
-      "txHash": "0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x88504ea8ae87e846aa103d93a0c2fb8839a80fa935fe9d70c92532a31d1330d6",
+      "txHash": "0x6838e1294b1b2f00477a92ed5609477ac889a344ba44e55f03ea5d66a9c7a9c1",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x6838e1294b1b2f00477a92ed5609477ac889a344ba44e55f03ea5d66a9c7a9c1",
       "outcome": "INCLUDED",
       "txType": "0x53",
-      "blockNumber": "34260398",
-      "preBlockNumber": "34260397",
+      "blockNumber": "34852122",
+      "preBlockNumber": "34852121",
       "transactionIndex": 0,
       "from": "0x761902ff435612955c3fe6e32539c286495f612b",
       "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
@@ -303,7 +327,7 @@
       "executionStatus": "REVERTED",
       "sponsorApproved": true,
       "sponsorDecisionSource": "payer_approval_log_persisted",
-      "attributionProvenance": "receipt.type=0x53 + gasUsed(34233)*effPrice(1000000000) + senderDelta(0)@blk(34260397->34260398) + QuotaReserved(reserved=1000000000000000) + remainingBudgetWei(20000000000000000->19000000000000000)",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(34233)*effPrice(1000000000) + senderDelta(0)@blk(34852121->34852122) + CHALLENGE_QUOTA_RESERVED(reserved=1000000000000000) + remainingBudgetWei(16040000000000000->15040000000000000)",
       "gasLimit": "100000",
       "gasUsed": "34233",
       "effectiveGasPriceWei": "1000000000",
@@ -316,22 +340,22 @@
       "senderBalance": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "Account A (App Revert)",
-        "beforeWei": "19951601000000000",
-        "afterWei": "19951601000000000",
+        "beforeWei": "19894240000000000",
+        "afterWei": "19894240000000000",
         "deltaWei": "0"
       },
       "sponsorPool": {
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
         "label": "ChallengeSponsor",
-        "beforeWei": "409999794503000000000",
-        "afterWei": "409999760270000000000",
+        "beforeWei": "409988524752000000000",
+        "afterWei": "409988490519000000000",
         "deltaWei": "-34233000000000"
       },
       "senderBudget": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "ChallengeSponsor.remainingBudgetWei",
-        "beforeWei": "20000000000000000",
-        "afterWei": "19000000000000000",
+        "beforeWei": "16040000000000000",
+        "afterWei": "15040000000000000",
         "deltaWei": "-1000000000000000"
       },
       "sponsorLogs": [
@@ -339,20 +363,20 @@
           "kind": "CHALLENGE_QUOTA_RESERVED",
           "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
           "sender": "0x761902Ff435612955C3fE6e32539C286495f612b",
-          "nonce": "2",
+          "nonce": "7",
           "reservedWei": "1000000000000000",
-          "remainingWei": "19000000000000000"
+          "remainingWei": "15040000000000000"
         }
       ],
       "explanation": "Target reverted after willPay approval; QuotaReserved persisted, sender balance delta was 0 PROS, and sponsor paid 0.00003423 PROS."
     },
     {
-      "txHash": "0x51587414588f420037411a356b7d628bc7e077cff10fdc500b47af86bdb51c92",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x51587414588f420037411a356b7d628bc7e077cff10fdc500b47af86bdb51c92",
+      "txHash": "0x51e86101131da3a187b3ce88f90b1548ee86248c9fb287a080262972619763af",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x51e86101131da3a187b3ce88f90b1548ee86248c9fb287a080262972619763af",
       "outcome": "INCLUDED",
       "txType": "0x2",
-      "blockNumber": "34260404",
-      "preBlockNumber": "34260403",
+      "blockNumber": "34852130",
+      "preBlockNumber": "34852129",
       "transactionIndex": 0,
       "from": "0x761902ff435612955c3fe6e32539c286495f612b",
       "to": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
@@ -360,7 +384,7 @@
       "executionStatus": "SUCCESS",
       "sponsorApproved": null,
       "sponsorDecisionSource": "standard_tx",
-      "attributionProvenance": "receipt.type=0x2 + gasUsed(29962)*effPrice(1000000000) + senderDelta(-0.00002996)@blk(34260403->34260404) + no_QuotaReserved_log + remainingBudgetWei(19000000000000000->19000000000000000)",
+      "attributionProvenance": "receipt.type=0x2 + gasUsed(29962)*effPrice(1000000000) + senderDelta(-0.00002996)@blk(34852129->34852130) + no_sponsor_approval_log + remainingBudgetWei(15040000000000000->15040000000000000)",
       "gasLimit": "120000",
       "gasUsed": "29962",
       "effectiveGasPriceWei": "1000000000",
@@ -372,34 +396,34 @@
       "senderBalance": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "Account A (Direct 0x02)",
-        "beforeWei": "19951601000000000",
-        "afterWei": "19921639000000000",
+        "beforeWei": "19894240000000000",
+        "afterWei": "19864278000000000",
         "deltaWei": "-29962000000000"
       },
       "sponsorPool": {
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
         "label": "ChallengeSponsor",
-        "beforeWei": "409999760270000000000",
-        "afterWei": "409999760270000000000",
+        "beforeWei": "409988490519000000000",
+        "afterWei": "409988490519000000000",
         "deltaWei": "0"
       },
       "senderBudget": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "ChallengeSponsor.remainingBudgetWei",
-        "beforeWei": "19000000000000000",
-        "afterWei": "19000000000000000",
+        "beforeWei": "15040000000000000",
+        "afterWei": "15040000000000000",
         "deltaWei": "0"
       },
       "sponsorLogs": [],
       "explanation": "Standard self-paid transaction (succeeded); sender paid 0.00002996 PROS directly."
     },
     {
-      "txHash": "0x855623bdd15adebbf6ae9bdbe5b34d8b3d651052d9050506308fca7cd7e1ff08",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x855623bdd15adebbf6ae9bdbe5b34d8b3d651052d9050506308fca7cd7e1ff08",
+      "txHash": "0xc0e439ce0d26a4db6b22e5ac47aa45dbb38fea20b42fac43d212a1258d684a70",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xc0e439ce0d26a4db6b22e5ac47aa45dbb38fea20b42fac43d212a1258d684a70",
       "outcome": "INCLUDED",
       "txType": "0x53",
-      "blockNumber": "34569559",
-      "preBlockNumber": "34569558",
+      "blockNumber": "34852140",
+      "preBlockNumber": "34852139",
       "transactionIndex": 0,
       "from": "0x761902ff435612955c3fe6e32539c286495f612b",
       "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
@@ -407,7 +431,7 @@
       "executionStatus": "SUCCESS",
       "sponsorApproved": true,
       "sponsorDecisionSource": "successful_0x53_receipt",
-      "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34569558->34569559) + QuotaReserved(reserved=2500000000000000) + remainingBudgetWei(19000000000000000->16500000000000000)",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34852139->34852140) + CHALLENGE_QUOTA_RESERVED(reserved=2500000000000000) + remainingBudgetWei(15040000000000000->12540000000000000)",
       "gasLimit": "250000",
       "gasUsed": "34266",
       "effectiveGasPriceWei": "1000000000",
@@ -420,22 +444,22 @@
       "senderBalance": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "Account A (Bloated Gas)",
-        "beforeWei": "19921639000000000",
-        "afterWei": "19921639000000000",
+        "beforeWei": "19864278000000000",
+        "afterWei": "19864278000000000",
         "deltaWei": "0"
       },
       "sponsorPool": {
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
         "label": "ChallengeSponsor",
-        "beforeWei": "409993149078000000000",
-        "afterWei": "409993114812000000000",
+        "beforeWei": "409988490519000000000",
+        "afterWei": "409988456253000000000",
         "deltaWei": "-34266000000000"
       },
       "senderBudget": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "ChallengeSponsor.remainingBudgetWei",
-        "beforeWei": "19000000000000000",
-        "afterWei": "16500000000000000",
+        "beforeWei": "15040000000000000",
+        "afterWei": "12540000000000000",
         "deltaWei": "-2500000000000000"
       },
       "sponsorLogs": [
@@ -443,20 +467,20 @@
           "kind": "CHALLENGE_QUOTA_RESERVED",
           "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
           "sender": "0x761902Ff435612955C3fE6e32539C286495f612b",
-          "nonce": "4",
+          "nonce": "9",
           "reservedWei": "2500000000000000",
-          "remainingWei": "16500000000000000"
+          "remainingWei": "12540000000000000"
         }
       ],
       "explanation": "Native 0x53 transaction succeeded; sponsor covered 0.00003426 PROS gas while sender balance remained unchanged."
     },
     {
-      "txHash": "0xdb7fa2638f00df1c5d0c4ec575eec213b242310664383d534b6e7c3a683c9a88",
-      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xdb7fa2638f00df1c5d0c4ec575eec213b242310664383d534b6e7c3a683c9a88",
+      "txHash": "0x76caec70ecd47cb4a546d9ee6e26d6929e35d965c991e6a3415ed4d8102cc00b",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x76caec70ecd47cb4a546d9ee6e26d6929e35d965c991e6a3415ed4d8102cc00b",
       "outcome": "INCLUDED",
       "txType": "0x53",
-      "blockNumber": "34569566",
-      "preBlockNumber": "34569565",
+      "blockNumber": "34852147",
+      "preBlockNumber": "34852146",
       "transactionIndex": 0,
       "from": "0x761902ff435612955c3fe6e32539c286495f612b",
       "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
@@ -464,7 +488,7 @@
       "executionStatus": "SUCCESS",
       "sponsorApproved": true,
       "sponsorDecisionSource": "successful_0x53_receipt",
-      "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34569565->34569566) + QuotaReserved(reserved=460000000000000) + remainingBudgetWei(16500000000000000->16040000000000000)",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34852146->34852147) + CHALLENGE_QUOTA_RESERVED(reserved=460000000000000) + remainingBudgetWei(12540000000000000->12080000000000000)",
       "gasLimit": "46000",
       "gasUsed": "34266",
       "effectiveGasPriceWei": "1000000000",
@@ -477,22 +501,22 @@
       "senderBalance": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "Account A (Tight +20% Gas)",
-        "beforeWei": "19921639000000000",
-        "afterWei": "19921639000000000",
+        "beforeWei": "19864278000000000",
+        "afterWei": "19864278000000000",
         "deltaWei": "0"
       },
       "sponsorPool": {
         "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
         "label": "ChallengeSponsor",
-        "beforeWei": "409993114812000000000",
-        "afterWei": "409993080546000000000",
+        "beforeWei": "409988456253000000000",
+        "afterWei": "409988421987000000000",
         "deltaWei": "-34266000000000"
       },
       "senderBudget": {
         "address": "0x761902ff435612955c3fe6e32539c286495f612b",
         "label": "ChallengeSponsor.remainingBudgetWei",
-        "beforeWei": "16500000000000000",
-        "afterWei": "16040000000000000",
+        "beforeWei": "12540000000000000",
+        "afterWei": "12080000000000000",
         "deltaWei": "-460000000000000"
       },
       "sponsorLogs": [
@@ -500,12 +524,108 @@
           "kind": "CHALLENGE_QUOTA_RESERVED",
           "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
           "sender": "0x761902Ff435612955C3fE6e32539C286495f612b",
-          "nonce": "5",
+          "nonce": "10",
           "reservedWei": "460000000000000",
-          "remainingWei": "16040000000000000"
+          "remainingWei": "12080000000000000"
         }
       ],
       "explanation": "Native 0x53 transaction succeeded; sponsor covered 0.00003426 PROS gas while sender balance remained unchanged."
+    },
+    {
+      "txHash": "0xb47b69de693b0bbe0e6d6759033e8a08419e52034891a2616d8875d97f931757",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0xb47b69de693b0bbe0e6d6759033e8a08419e52034891a2616d8875d97f931757",
+      "outcome": "INCLUDED",
+      "txType": "0x53",
+      "blockNumber": "34852154",
+      "preBlockNumber": "34852153",
+      "transactionIndex": 0,
+      "from": "0x761902ff435612955c3fe6e32539c286495f612b",
+      "to": "0x0873e89858d3b08da1b7bd63a8846a12ffdb1356",
+      "sponsor": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+      "executionStatus": "SUCCESS",
+      "sponsorApproved": true,
+      "sponsorDecisionSource": "successful_0x53_receipt",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(60527)*effPrice(1000000000) + senderDelta(0)@blk(34852153->34852154) + QUOTA_SPONSOR_LOG(reserved=93320000000000)",
+      "gasLimit": "93320",
+      "gasUsed": "60527",
+      "effectiveGasPriceWei": "1000000000",
+      "totalFeeWei": "60527000000000",
+      "totalFeePhrs": "0.00006052",
+      "upfrontReservedWei": "93320000000000",
+      "verdict": "SPONSOR_PAID_SUCCESS",
+      "actualPayer": "SPONSOR_POOL",
+      "quotaConsumed": true,
+      "senderBalance": {
+        "address": "0x761902ff435612955c3fe6e32539c286495f612b",
+        "label": "Account A (FaucetSponsor)",
+        "beforeWei": "19864278000000000",
+        "afterWei": "19864278000000000",
+        "deltaWei": "0"
+      },
+      "sponsorPool": {
+        "address": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+        "label": "FaucetSponsor",
+        "beforeWei": "999948712184000000000",
+        "afterWei": "999948651657000000000",
+        "deltaWei": "-60527000000000"
+      },
+      "sponsorLogs": [
+        {
+          "kind": "QUOTA_SPONSOR_LOG",
+          "payer": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
+          "sender": "0x761902Ff435612955C3fE6e32539C286495f612b",
+          "reservedWei": "93320000000000",
+          "remainingWei": "9906680000000000"
+        }
+      ],
+      "explanation": "Native 0x53 transaction succeeded; sponsor covered 0.00006052 PROS gas while sender balance remained unchanged."
+    },
+    {
+      "txHash": "0x0cdef65e5fff0ab369a7314dd0f169eb0ec56f7f3a91617255d5ed35a8f619fd",
+      "explorerUrl": "https://atlantic.pharosscan.xyz/tx/0x0cdef65e5fff0ab369a7314dd0f169eb0ec56f7f3a91617255d5ed35a8f619fd",
+      "outcome": "INCLUDED",
+      "txType": "0x53",
+      "blockNumber": "34852162",
+      "preBlockNumber": "34852161",
+      "transactionIndex": 0,
+      "from": "0x761902ff435612955c3fe6e32539c286495f612b",
+      "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
+      "sponsor": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+      "executionStatus": "SUCCESS",
+      "sponsorApproved": true,
+      "sponsorDecisionSource": "successful_0x53_receipt",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(36575)*effPrice(1000000000) + senderDelta(0)@blk(34852161->34852162) + TARGETED_SPONSOR_LOG(target=0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983)",
+      "gasLimit": "57743",
+      "gasUsed": "36575",
+      "effectiveGasPriceWei": "1000000000",
+      "totalFeeWei": "36575000000000",
+      "totalFeePhrs": "0.00003657",
+      "verdict": "SPONSOR_PAID_SUCCESS",
+      "actualPayer": "SPONSOR_POOL",
+      "quotaConsumed": true,
+      "senderBalance": {
+        "address": "0x761902ff435612955c3fe6e32539c286495f612b",
+        "label": "Account A (TargetedSponsor)",
+        "beforeWei": "19864278000000000",
+        "afterWei": "19864278000000000",
+        "deltaWei": "0"
+      },
+      "sponsorPool": {
+        "address": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+        "label": "TargetedSponsor",
+        "beforeWei": "999982091186000000000",
+        "afterWei": "999982054611000000000",
+        "deltaWei": "-36575000000000"
+      },
+      "sponsorLogs": [
+        {
+          "kind": "TARGETED_SPONSOR_LOG",
+          "payer": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
+          "sender": "0x761902Ff435612955C3fE6e32539C286495f612b",
+          "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983"
+        }
+      ],
+      "explanation": "Native 0x53 transaction succeeded; sponsor covered 0.00003657 PROS gas while sender balance remained unchanged."
     },
     {
       "txHash": "0x5cebbed1fc88b85c54172af3b394bf419a4b0db3be33068c5423f28d739708f4",
@@ -521,7 +641,7 @@
       "executionStatus": "SUCCESS",
       "sponsorApproved": true,
       "sponsorDecisionSource": "successful_0x53_receipt",
-      "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34260412->34260413) + QuotaReserved(reserved=700000000000000) + remainingBudgetWei(10000000000000000->9300000000000000)",
+      "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34260412->34260413) + CHALLENGE_QUOTA_RESERVED(reserved=700000000000000) + remainingBudgetWei(10000000000000000->9300000000000000)",
       "gasLimit": "70000",
       "gasUsed": "34266",
       "effectiveGasPriceWei": "1000000000",

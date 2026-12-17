@@ -14,7 +14,7 @@
     "executionStatus": "SUCCESS",
     "sponsorApproved": true,
     "sponsorDecisionSource": "successful_0x53_receipt",
-    "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34260412->34260413) + QuotaReserved(reserved=700000000000000) + remainingBudgetWei(10000000000000000->9300000000000000)",
+    "attributionProvenance": "receipt.type=0x53 + gasUsed(34266)*effPrice(1000000000) + senderDelta(0)@blk(34260412->34260413) + CHALLENGE_QUOTA_RESERVED(reserved=700000000000000) + remainingBudgetWei(10000000000000000->9300000000000000)",
     "gasLimit": "70000",
     "gasUsed": "34266",
     "effectiveGasPriceWei": "1000000000",

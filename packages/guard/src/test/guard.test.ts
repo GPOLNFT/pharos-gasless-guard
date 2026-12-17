@@ -203,9 +203,10 @@ test('diagnoseRawError maps Pharos node error codes accurately', () => {
 test('runBoundarySuite produces complete passing dry-run verification including gas-bloat boundary', async () => {
   const suite = await runBoundarySuite(mockRpc, { mode: 'dry-run' });
   assert.equal(suite.allPassed, true);
-  assert.equal(suite.cases.length, 5);
+  assert.equal(suite.cases.length, 6);
   assert.ok(suite.cases.some((c) => c.id === 'case-d-gas-bloat' && c.passed));
-  assert.ok(suite.attributions.length >= 5);
+  assert.ok(suite.cases.some((c) => c.id === 'case-e-multi-sponsor' && c.passed));
+  assert.ok(suite.attributions.length >= 7);
 
   const md = renderSubmissionMarkdown(suite);
   assert.match(md, /Outcome Legend/);

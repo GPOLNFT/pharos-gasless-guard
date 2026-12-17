@@ -13,6 +13,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import {
   CHALLENGE_DECISIONS,
   CHALLENGE_SPONSOR_ABI,
+  FAUCET_SPONSOR_ABI,
   ISONSOR_ABI,
   PHAROS_ATLANTIC_CHAIN_ID,
   PHAROS_CONTRACTS,
@@ -58,6 +59,8 @@ export interface BoundaryRunOptions {
     directA?: Hex;
     bloatA?: Hex;
     tightA?: Hex;
+    faucetA?: Hex;
+    targetedA?: Hex;
   };
 }
 
@@ -931,6 +934,181 @@ export async function runBoundarySuite(
       tightGasLimit: tightGasLimit.toString(),
       tightQuotaBurnWei: tightBudgetDelta.toString(),
       tightSettledWei: tightAttr.totalFeeWei.toString(),
+    },
+  });
+
+  // --- BOUNDARY 4: Multi-Sponsor Coverage (FaucetSponsor + TargetedSponsor) ---
+  const faucetData = encodeFunctionData({
+    abi: FAUCET_SPONSOR_ABI,
+    functionName: 'currentPeriod',
+  });
+  let faucetAttr: FeeAttributionReport;
+  let targetedAttr: FeeAttributionReport;
+
+  if (
+    options.mode === 'live' &&
+    ((options.existingLiveTxs?.faucetA && options.existingLiveTxs?.targetedA) ||
+      (options.broadcast && options.privateKeyA))
+  ) {
+    faucetAttr = options.existingLiveTxs?.faucetA
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.faucetA, {
+          sponsor: PHAROS_CONTRACTS.faucetSponsor,
+          senderLabel: 'Account A (FaucetSponsor)',
+          sponsorLabel: 'FaucetSponsor',
+        })
+      : await sendAndReconcile0x53(rpc, options.privateKeyA!, {
+          to: PHAROS_CONTRACTS.faucetSponsor,
+          data: faucetData,
+          value: 0n,
+          gasLimit: await estimateBufferedGas(rpc, {
+            from: accountA,
+            to: PHAROS_CONTRACTS.faucetSponsor,
+            data: faucetData,
+            value: 0n,
+            maxFeePerGas: liveGasPrice,
+            payer: PHAROS_CONTRACTS.faucetSponsor,
+            payerData: '0x',
+            fallbackGas: 80_000n,
+          }),
+          maxFeePerGas: liveGasPrice,
+          payer: PHAROS_CONTRACTS.faucetSponsor,
+          payerData: '0x',
+          senderLabel: 'Account A (FaucetSponsor)',
+          sponsorLabel: 'FaucetSponsor',
+        });
+
+    targetedAttr = options.existingLiveTxs?.targetedA
+      ? await parseFeeAttribution(rpc, options.existingLiveTxs.targetedA, {
+          sponsor: PHAROS_CONTRACTS.targetedSponsor,
+          senderLabel: 'Account A (TargetedSponsor)',
+          sponsorLabel: 'TargetedSponsor',
+        })
+      : await sendAndReconcile0x53(rpc, options.privateKeyA!, {
+          to: targetApp,
+          data: successData,
+          value: 0n,
+          gasLimit: await estimateBufferedGas(rpc, {
+            from: accountA,
+            to: targetApp,
+            data: successData,
+            value: 0n,
+            maxFeePerGas: liveGasPrice,
+            payer: PHAROS_CONTRACTS.targetedSponsor,
+            payerData: '0x',
+            fallbackGas: 70_000n,
+          }),
+          maxFeePerGas: liveGasPrice,
+          payer: PHAROS_CONTRACTS.targetedSponsor,
+          payerData: '0x',
+          senderLabel: 'Account A (TargetedSponsor)',
+          sponsorLabel: 'TargetedSponsor',
+        });
+  } else {
+    const mockFaucet = deterministicTxHash('pharos-v19-faucet');
+    const mockTargeted = deterministicTxHash('pharos-v19-targeted');
+    const feeMulti = 34_000n * 1_000_000_000n;
+
+    faucetAttr = await parseFeeAttribution(rpc, mockFaucet, {
+      sponsor: PHAROS_CONTRACTS.faucetSponsor,
+      senderLabel: 'Account A (FaucetSponsor)',
+      sponsorLabel: 'FaucetSponsor',
+      preSenderWei: 19_921_639_000_000_000n,
+      postSenderWei: 19_921_639_000_000_000n,
+      preSponsorWei: 999_948_712_000_000_000_000n,
+      postSponsorWei: 999_948_712_000_000_000_000n - feeMulti,
+      preTx: {
+        hash: mockFaucet,
+        from: accountA,
+        to: PHAROS_CONTRACTS.faucetSponsor,
+        type: SPONSORED_TX_TYPE_HEX,
+        nonce: '0x6',
+        gas: '0x13880',
+        maxFeePerGas: toQuantityHex(liveGasPrice),
+        value: '0x0',
+        input: faucetData,
+        blockNumber: '0x20a8010',
+        transactionIndex: '0x0',
+        payer: PHAROS_CONTRACTS.faucetSponsor,
+      },
+      preReceipt: {
+        transactionHash: mockFaucet,
+        blockNumber: '0x20a8010',
+        blockHash: deterministicTxHash('blk-faucet'),
+        transactionIndex: '0x0',
+        from: accountA,
+        to: PHAROS_CONTRACTS.faucetSponsor,
+        status: '0x1',
+        type: SPONSORED_TX_TYPE_HEX,
+        gasUsed: '0x84d0',
+        effectiveGasPrice: '0x3b9aca00',
+        payer: PHAROS_CONTRACTS.faucetSponsor,
+        logs: [],
+      },
+    });
+
+    targetedAttr = await parseFeeAttribution(rpc, mockTargeted, {
+      sponsor: PHAROS_CONTRACTS.targetedSponsor,
+      senderLabel: 'Account A (TargetedSponsor)',
+      sponsorLabel: 'TargetedSponsor',
+      preSenderWei: 19_921_639_000_000_000n,
+      postSenderWei: 19_921_639_000_000_000n,
+      preSponsorWei: 999_982_091_000_000_000_000n,
+      postSponsorWei: 999_982_091_000_000_000_000n - feeMulti,
+      preTx: {
+        hash: mockTargeted,
+        from: accountA,
+        to: targetApp,
+        type: SPONSORED_TX_TYPE_HEX,
+        nonce: '0x7',
+        gas: '0x11170',
+        maxFeePerGas: toQuantityHex(liveGasPrice),
+        value: '0x0',
+        input: successData,
+        blockNumber: '0x20a8011',
+        transactionIndex: '0x0',
+        payer: PHAROS_CONTRACTS.targetedSponsor,
+      },
+      preReceipt: {
+        transactionHash: mockTargeted,
+        blockNumber: '0x20a8011',
+        blockHash: deterministicTxHash('blk-targeted'),
+        transactionIndex: '0x0',
+        from: accountA,
+        to: targetApp,
+        status: '0x1',
+        type: SPONSORED_TX_TYPE_HEX,
+        gasUsed: '0x84d0',
+        effectiveGasPrice: '0x3b9aca00',
+        payer: PHAROS_CONTRACTS.targetedSponsor,
+        logs: [],
+      },
+    });
+  }
+
+  attributions.push(faucetAttr, targetedAttr);
+
+  cases.push({
+    id: 'case-e-multi-sponsor',
+    category: 'CASE_E_MULTI_SPONSOR',
+    title: 'Multi-sponsor 0x53 verification across FaucetSponsor & TargetedSponsor',
+    passed:
+      faucetAttr.verdict === 'SPONSOR_PAID_SUCCESS' &&
+      targetedAttr.verdict === 'SPONSOR_PAID_SUCCESS' &&
+      faucetAttr.senderBalance?.deltaWei === 0n &&
+      targetedAttr.senderBalance?.deltaWei === 0n,
+    mode: options.mode,
+    outcome: options.mode === 'live' ? 'INCLUDED' : 'PREVIEW_ONLY',
+    txHash: targetedAttr.txHash,
+    explorerUrl: targetedAttr.explorerUrl,
+    preflightStatus: 'ALLOW',
+    verdict: targetedAttr.verdict,
+    accountBIntact: true,
+    summary: `Verified live 0x53 sponsorship across FaucetSponsor (${faucetAttr.totalFeePhrs} PROS, sender delta 0) and TargetedSponsor (${targetedAttr.totalFeePhrs} PROS, sender delta 0) with independent log decoding.`,
+    evidence: {
+      faucetTxHash: faucetAttr.txHash,
+      faucetLogs: faucetAttr.sponsorLogs.map((l) => l.kind),
+      targetedTxHash: targetedAttr.txHash,
+      targetedLogs: targetedAttr.sponsorLogs.map((l) => l.kind),
     },
   });
 

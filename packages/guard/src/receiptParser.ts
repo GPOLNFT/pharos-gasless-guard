@@ -281,6 +281,7 @@ export async function parseFeeAttribution(
   });
 
   const reservedLog = sponsorLogs.find((l) => l.reservedWei !== undefined);
+  const targetedLog = sponsorLogs.find((l) => l.kind === 'TARGETED_SPONSOR_LOG');
 
   const provenanceParts = [
     `receipt.type=${receipt.type}`,
@@ -288,9 +289,11 @@ export async function parseFeeAttribution(
     `senderDelta(${formatPhrs(senderBalance.deltaWei, 8)})@blk(${preBlockNumber}->${blockNumber})`,
   ];
   if (reservedLog) {
-    provenanceParts.push(`QuotaReserved(reserved=${reservedLog.reservedWei})`);
+    provenanceParts.push(`${reservedLog.kind}(reserved=${reservedLog.reservedWei})`);
+  } else if (targetedLog) {
+    provenanceParts.push(`TARGETED_SPONSOR_LOG(target=${targetedLog.target})`);
   } else {
-    provenanceParts.push('no_QuotaReserved_log');
+    provenanceParts.push('no_sponsor_approval_log');
   }
   if (senderBudget) {
     provenanceParts.push(

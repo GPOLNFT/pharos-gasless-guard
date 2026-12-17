@@ -119,7 +119,7 @@ test('parseFeeAttribution reconciles SPONSOR_DRAINED_BY_APP_REVERT with QuotaRes
   assert.equal(report.preBlockNumber, 255n);
   assert.equal(report.blockNumber, 256n);
   assert.equal(report.senderBudget?.deltaWei, -1_000_000_000_000_000n);
-  assert.match(report.attributionProvenance, /QuotaReserved/);
+  assert.match(report.attributionProvenance, /CHALLENGE_QUOTA_RESERVED/);
 
   const md = formatAttributionMarkdown([report]);
   assert.match(md, /255 -> 256/);

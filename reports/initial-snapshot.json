@@ -1,10 +1,10 @@
 {
-  "blockNumber": "34654744",
+  "blockNumber": "34855757",
   "pools": [
     {
       "label": "ChallengeSponsor (Step 2 A/B/C)",
       "address": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
-      "lockedBalancePhrs": "409.99171",
+      "lockedBalancePhrs": "409.988421",
       "maxGasPriceGwei": "20",
       "aboveWaterLevel": true,
       "paused": false
@@ -12,7 +12,7 @@
     {
       "label": "FaucetSponsor (Warmup)",
       "address": "0x0873E89858D3B08da1B7Bd63a8846a12FfdB1356",
-      "lockedBalancePhrs": "999.950001",
+      "lockedBalancePhrs": "999.948592",
       "maxGasPriceGwei": "20",
       "aboveWaterLevel": true,
       "paused": false
@@ -20,7 +20,7 @@
     {
       "label": "TargetedSponsor (Allowlisted Apps)",
       "address": "0x78e4F60a08118F57b63f063bAC296cC38a4adA66",
-      "lockedBalancePhrs": "999.997398",
+      "lockedBalancePhrs": "999.981657",
       "maxGasPriceGwei": "20",
       "aboveWaterLevel": true,
       "paused": false
@@ -30,8 +30,8 @@
     {
       "label": "Account A (Experiments)",
       "address": "0x761902Ff435612955C3fE6e32539C286495f612b",
-      "balancePhrs": "0.019921",
-      "quotaRemaining": "0.01604",
+      "balancePhrs": "0.019864",
+      "quotaRemaining": "0.01208",
       "activated": true
     },
     {
@@ -44,7 +44,7 @@
     {
       "label": "Account C (Zero Quota)",
       "address": "0x5282B5938652cFdFBcD2fbfB16696e2055485CB9",
-      "balancePhrs": "0.019949",
+      "balancePhrs": "0.01992",
       "quotaRemaining": "0",
       "activated": true
     }
